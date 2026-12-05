@@ -1,0 +1,102 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Alert } from "../components/Alert";
+import { ItemImage } from "../components/ItemImage";
+import { RemoveQuantityDialog, TransferDialog } from "../components/ItemDialogs";
+import { MovementTable } from "../components/MovementTable";
+import { StorageBadge } from "../components/StorageBadge";
+import { useApp, useLocationName } from "../lib/auth";
+import { formatMoney, formatQty } from "../lib/format";
+import { errorMessage, supabase } from "../lib/supabase";
+import { ITEM_SELECT, type Item, type Movement } from "../lib/types";
+
+export function ItemDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { units, isAdmin, profile } = useApp();
+  const [item, setItem] = useState<Item | null>(null);
+  const [movements, setMovements] = useState<Movement[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [dialog, setDialog] = useState<"remove" | "transfer" | null>(null);
+  const locationName = useLocationName(item?.location_id);
+
+  const load = useCallback(async () => {
+    if (!id) return;
+    const [i, m] = await Promise.all([
+      supabase.from("items").select(ITEM_SELECT).eq("id", id).maybeSingle(),
+      supabase.from("inventory_movements").select("*").eq("item_id", id).order("created_at", { ascending: false }).limit(50),
+    ]);
+    setLoading(false);
+    if (i.error) return setError(errorMessage(i.error));
+    setItem(i.data as Item | null);
+    setMovements((m.data as Movement[]) ?? []);
+  }, [id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (loading) return <p>Loading…</p>;
+  if (!item) return <div className="card"><p>This item wasn't found, or it's at a location you can't see.</p><Link to="/">Back to inventory</Link></div>;
+
+  const canManageItem = isAdmin || (profile?.role === "location_manager" && profile.location_id === item.location_id);
+  const unitLabel = units.find((u) => u.code === item.unit)?.label ?? item.unit;
+
+  const del = async () => {
+    if (!confirm(`Delete ${item.name}? Its history is kept, but the item is removed from inventory.`)) return;
+    const { error } = await supabase.from("items").delete().eq("id", item.id);
+    if (error) return setError(errorMessage(error));
+    navigate("/", { replace: true });
+  };
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>{item.name}</h1>
+        <button className="btn-danger" disabled={Number(item.quantity) <= 0} onClick={() => setDialog("remove")}>Remove quantity</button>
+        {canManageItem && <button className="btn-secondary" disabled={Number(item.quantity) <= 0} onClick={() => setDialog("transfer")}>Transfer</button>}
+        {canManageItem && <Link className="btn btn-secondary" to={`/items/${item.id}/edit`}>Edit</Link>}
+      </div>
+      <Alert>{error}</Alert>
+
+      <div className="grid grid-2">
+        <div className="card">
+          <ItemImage path={item.image_path} className="photo-preview" alt={item.name} />
+        </div>
+        <div className="card">
+          <div className="stats" style={{ marginBottom: 12 }}>
+            <div className="stat"><div className="label">On hand</div><div className="value">{formatQty(item.quantity)}</div><div className="muted">{unitLabel}</div></div>
+            <div className="stat"><div className="label">Total value</div><div className="value">{formatMoney(item.total_value)}</div><div className="muted">{formatMoney(item.unit_value)} each</div></div>
+          </div>
+          <dl className="grid grid-2" style={{ margin: 0 }}>
+            <div><label>Location</label>{locationName}</div>
+            <div><label>Storage</label><StorageBadge code={item.storage_code} /></div>
+            <div><label>Barcode</label>{item.barcode || "—"}</div>
+            <div><label>Weight</label>{item.weight != null ? `${formatQty(item.weight)} ${item.weight_unit ?? ""}` : "—"}</div>
+            <div><label>Received from</label>{item.vendor?.name || "—"}</div>
+            <div>
+              <label>Tags</label>
+              {item.item_tags?.length ? (
+                <div className="tag-list">{item.item_tags.map((t) => <span key={t.tag.id} className="badge">{t.tag.name}</span>)}</div>
+              ) : "—"}
+            </div>
+          </dl>
+          {item.notes && (<div style={{ marginTop: 12 }}><label>Notes</label><p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{item.notes}</p></div>)}
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>History</h2>
+        <MovementTable movements={movements} showItem={false} />
+      </div>
+
+      {canManageItem && (
+        <p className="right"><button className="btn-link" style={{ color: "var(--red)" }} onClick={del}>Delete this item</button></p>
+      )}
+
+      {dialog === "remove" && <RemoveQuantityDialog item={item} onClose={() => setDialog(null)} onDone={() => { setDialog(null); load(); }} />}
+      {dialog === "transfer" && <TransferDialog item={item} onClose={() => setDialog(null)} onDone={() => { setDialog(null); load(); }} />}
+    </>
+  );
+}

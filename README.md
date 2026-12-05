@@ -1,0 +1,61 @@
+# Hope Center Inventory
+
+Inventory control for Hope Center Ministries: a phone-friendly web app on Netlify with a Supabase backend.
+
+## Features
+
+- **Sign in** with a unique email address and a strong password (12+ characters with upper and lower case, a number and a symbol). Admins create accounts; there is no public sign-up.
+- **Roles**
+  - **Admin**: every location, plus users, locations, vendors and tags.
+  - **Location manager**: add, edit, transfer and delete items at their location; add vendors and tags.
+  - **Staff**: view their location's inventory and remove quantities.
+- **Location-scoped access.** Users only see their own location's inventory. This is enforced in the database (row-level security), not just in the app.
+- **Locations**: one primary storage location, plus others. Inventory transfers from one location to another; at the destination it's added to a matching item (same barcode, or same name and unit) or creates a new one.
+- **Items** have a quantity, a unit type, a value per item and a total value, weight, storage code (dry, cooler, freezer), a "received from" vendor, tags, notes, a photo taken with the phone camera, and a barcode scanned with the phone camera.
+- **Remove quantity** from any item, with an optional reason.
+- **History**: every receipt, removal, transfer and edit is logged.
+- **Reports**: a PDF inventory report for a location, with the Hope Center Ministries logo.
+
+## Stack
+
+- React + TypeScript + Vite (`src/`)
+- Supabase: Postgres, Auth, Storage, an Edge Function (`supabase/`)
+- Netlify hosting (`netlify.toml`)
+- Barcode scanning: `@zxing/browser`. PDF: `jspdf` + `jspdf-autotable`.
+
+## Local development
+
+```bash
+cp .env.example .env
+npm install
+npm run dev
+```
+
+The camera needs HTTPS (or `localhost`). To test scanning on a phone, use the Netlify deploy preview.
+
+## Supabase
+
+- Project: `hcm-inventory` (ref `jjebfxncbefilmpcpjsh`, us-east-1)
+- `supabase/migrations/`: schema, row-level security policies, the `remove_quantity` and `transfer_item` functions, and the private `item-images` storage bucket
+- `supabase/functions/admin-users/`: admin-only user creation, password resets and deactivation (uses the service role key, which never leaves Supabase)
+
+### One-time dashboard settings
+
+These can't be set from code. In the Supabase dashboard:
+
+1. **Authentication → Sign In / Providers → Email**: turn off **Allow new users to sign up**. Set the minimum password length to 12, and require lowercase, uppercase, digits and symbols.
+2. **Authentication → URL Configuration**: set the **Site URL** to the Netlify URL, and add `https://<your-site>/reset-password` to the redirect URLs.
+3. **Authentication → SMTP**: for password reset emails beyond Supabase's small built-in limit, add your own SMTP server.
+
+### First admin
+
+1. In the dashboard, open **Authentication → Users → Add user**, enter your email and a strong password, and tick "Auto confirm".
+2. Promote that account in the SQL editor:
+   ```sql
+   update public.profiles set role = 'admin' where email = 'you@example.org';
+   ```
+3. Sign in, add the primary storage location under **Locations**, then add other users under **Users**.
+
+## Brand
+
+Colors, typefaces and logos follow the HCM Brand Guidelines (March 2023): `src/brand.ts`, `src/styles.css` and `public/brand/`. Gotham is used where it's installed; otherwise the approved secondary faces, Helvetica Neue and Arial.

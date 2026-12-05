@@ -1,0 +1,229 @@
+import { useCallback, useEffect, useState } from "react";
+import { FunctionsHttpError } from "@supabase/supabase-js";
+import { Alert } from "../components/Alert";
+import { Modal } from "../components/Modal";
+import { PasswordField } from "../components/PasswordField";
+import { useApp } from "../lib/auth";
+import { isStrongPassword } from "../lib/password";
+import { errorMessage, supabase } from "../lib/supabase";
+import { ROLE_LABELS, type Profile, type Role } from "../lib/types";
+
+async function adminUsers(body: Record<string, unknown>) {
+  const { data, error } = await supabase.functions.invoke("admin-users", { body });
+  if (error) {
+    if (error instanceof FunctionsHttpError) {
+      const payload = await error.context.json().catch(() => null);
+      throw new Error(payload?.error ?? "Request failed");
+    }
+    throw error;
+  }
+  return data;
+}
+
+export function Users() {
+  const { profile: me, locations, reloadProfile } = useApp();
+  const [users, setUsers] = useState<Profile[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [resetting, setResetting] = useState<Profile | null>(null);
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from("profiles").select("*").order("email");
+    if (error) return setError(errorMessage(error));
+    setUsers((data as Profile[]) ?? []);
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const update = async (u: Profile, patch: Partial<Pick<Profile, "role" | "location_id" | "full_name">>) => {
+    setError(null);
+    const { error } = await supabase.from("profiles").update(patch).eq("id", u.id);
+    if (error) return setError(errorMessage(error));
+    if (u.id === me?.id) reloadProfile();
+    load();
+  };
+
+  const setActive = async (u: Profile, active: boolean) => {
+    if (!active && !confirm(`Deactivate ${u.email}? They won't be able to sign in.`)) return;
+    try {
+      await adminUsers({ action: "set_active", user_id: u.id, active });
+      setNotice(`${u.email} was ${active ? "reactivated" : "deactivated"}.`);
+      load();
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>Users</h1>
+        <button onClick={() => setCreating(true)}>Add user</button>
+      </div>
+      <Alert>{error}</Alert>
+      <Alert kind="success">{notice}</Alert>
+      <p className="muted">
+        Admins see every location. Location managers add, edit and transfer items at their location. Staff view their
+        location's inventory and remove quantities.
+      </p>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr><th>User</th><th>Role</th><th>Location</th><th>Status</th><th aria-label="Actions"></th></tr>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id} style={u.active ? undefined : { opacity: 0.6 }}>
+                <td>
+                  <strong style={{ color: "#000" }}>{u.full_name || "—"}</strong>
+                  <div className="muted">{u.email}</div>
+                </td>
+                <td>
+                  <select value={u.role} onChange={(e) => update(u, { role: e.target.value as Role })} aria-label={`Role for ${u.email}`} disabled={u.id === me?.id}>
+                    {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </td>
+                <td>
+                  <select value={u.location_id ?? ""} onChange={(e) => update(u, { location_id: e.target.value || null })} aria-label={`Location for ${u.email}`}>
+                    <option value="">{u.role === "admin" ? "All (admin)" : "Not assigned"}</option>
+                    {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                  </select>
+                </td>
+                <td>{u.active ? "Active" : <span className="badge badge-red">Deactivated</span>}</td>
+                <td className="right">
+                  <div className="row" style={{ justifyContent: "flex-end" }}>
+                    <button className="btn-secondary btn-sm" onClick={() => setResetting(u)}>Set password</button>
+                    {u.id !== me?.id && (
+                      <button className="btn-secondary btn-sm" onClick={() => setActive(u, !u.active)}>{u.active ? "Deactivate" : "Reactivate"}</button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {creating && (
+        <CreateUserDialog
+          onClose={() => setCreating(false)}
+          onCreated={(email) => {
+            setCreating(false);
+            setNotice(`${email} was added. Share the temporary password with them securely; they can change it under My account.`);
+            load();
+          }}
+        />
+      )}
+      {resetting && (
+        <SetPasswordDialog
+          user={resetting}
+          onClose={() => setResetting(null)}
+          onDone={() => {
+            setNotice(`Password updated for ${resetting.email}.`);
+            setResetting(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function CreateUserDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (email: string) => void }) {
+  const { locations } = useApp();
+  const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [role, setRole] = useState<Role>("staff");
+  const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isStrongPassword(password)) return setError("The password doesn't meet all the requirements yet.");
+    if (role !== "admin" && !locationId) return setError("Choose a location for this user.");
+    setBusy(true);
+    setError(null);
+    try {
+      await adminUsers({
+        action: "create",
+        email: email.trim().toLowerCase(),
+        full_name: fullName,
+        role,
+        location_id: locationId || null,
+        password,
+      });
+      onCreated(email.trim().toLowerCase());
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal title="Add user" onClose={onClose}>
+      <form className="stack" onSubmit={submit}>
+        <Alert>{error}</Alert>
+        <div className="field"><label htmlFor="u-email">Email (username)</label><input id="u-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" required autoFocus /></div>
+        <div className="field"><label htmlFor="u-name">Full name</label><input id="u-name" value={fullName} onChange={(e) => setFullName(e.target.value)} /></div>
+        <div className="grid grid-2">
+          <div className="field">
+            <label htmlFor="u-role">Role</label>
+            <select id="u-role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
+              {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="u-loc">Location</label>
+            <select id="u-loc" value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+              {role === "admin" && <option value="">All (admin)</option>}
+              {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+          </div>
+        </div>
+        <PasswordField label="Temporary password" value={password} onChange={setPassword} />
+        <div className="modal-actions">
+          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button type="submit" disabled={busy}>Add user</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function SetPasswordDialog({ user, onClose, onDone }: { user: Profile; onClose: () => void; onDone: () => void }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isStrongPassword(password)) return setError("The password doesn't meet all the requirements yet.");
+    setBusy(true);
+    try {
+      await adminUsers({ action: "set_password", user_id: user.id, password });
+      onDone();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal title={`Set password for ${user.email}`} onClose={onClose}>
+      <form className="stack" onSubmit={submit}>
+        <Alert>{error}</Alert>
+        <PasswordField label="New password" value={password} onChange={setPassword} />
+        <div className="modal-actions">
+          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button type="submit" disabled={busy}>Save password</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
