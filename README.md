@@ -16,7 +16,7 @@ Inventory control for Hope Center Ministries: a phone-friendly web app on Netlif
 - **Location hierarchy**: a location can sit under another (for example, a region with centers under it), to any depth. Region managers and staff assigned to a location can see that location and everything under it (and region managers can manage it all); location managers work only at their own location. Inventory and history can include sub-locations, and reports can roll them up with a subtotal per location.
 - **Locations**: one primary storage location, plus others. Inventory transfers from one location to another; at the destination it's added to a matching item (same barcode, or same name and unit) or creates a new one.
 - **Items** have a quantity, a unit type, a value per item and a total value, weight, storage code (dry, cooler, freezer), a "received from" vendor, tags, notes, a photo taken with the phone camera, and a barcode scanned with the phone camera.
-- **Remove quantity** from any item, with an optional reason.
+- **Remove quantity** from any item, with a required reason: Consumed, Damaged, Expired or Inventory Count Adjustment.
 - **History**: every receipt, removal, transfer and edit is logged.
 - **Reports**: a PDF inventory report for a location, with the Hope Center Ministries logo, and a CSV export of the same inventory for Excel or Google Sheets.
 

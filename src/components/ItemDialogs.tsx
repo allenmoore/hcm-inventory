@@ -5,7 +5,7 @@ import { useApp } from "../lib/auth";
 import { locationTree, treeLabel } from "../lib/locations";
 import { formatQty } from "../lib/format";
 import { errorMessage, supabase } from "../lib/supabase";
-import type { Item } from "../lib/types";
+import { REMOVAL_REASONS, type Item } from "../lib/types";
 
 function unitLabel(units: { code: string; label: string }[], code: string) {
   return units.find((u) => u.code === code)?.label ?? code;
@@ -23,8 +23,9 @@ export function RemoveQuantityDialog({ item, onClose, onDone }: { item: Item; on
     const n = Number(qty);
     if (!(n > 0)) return setError("Enter a quantity greater than zero.");
     if (n > Number(item.quantity)) return setError(`Only ${formatQty(item.quantity)} on hand.`);
+    if (!reason) return setError("Choose a reason.");
     setBusy(true);
-    const { error } = await supabase.rpc("remove_quantity", { p_item_id: item.id, p_quantity: n, p_reason: reason || null });
+    const { error } = await supabase.rpc("remove_quantity", { p_item_id: item.id, p_quantity: n, p_reason: reason });
     setBusy(false);
     if (error) return setError(errorMessage(error));
     onDone();
@@ -40,8 +41,11 @@ export function RemoveQuantityDialog({ item, onClose, onDone }: { item: Item; on
           <input id="rm-qty" type="number" inputMode="decimal" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} autoFocus required />
         </div>
         <div className="field">
-          <label htmlFor="rm-reason">Reason <span className="hint">(optional)</span></label>
-          <input id="rm-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Used in kitchen, expired, donated" />
+          <label htmlFor="rm-reason">Reason</label>
+          <select id="rm-reason" value={reason} onChange={(e) => setReason(e.target.value)} required>
+            <option value="" disabled>Choose a reason</option>
+            {REMOVAL_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
         </div>
         <div className="modal-actions">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>

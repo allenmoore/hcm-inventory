@@ -108,6 +108,9 @@ export const MOVEMENT_LABELS: Record<MovementType, string> = {
   adjusted: "Adjusted",
 };
 
+/** Why a quantity was removed. Keep in sync with public.remove_quantity in the database. */
+export const REMOVAL_REASONS = ["Consumed", "Damaged", "Expired", "Inventory Count Adjustment"] as const;
+
 export const WEIGHT_UNITS = ["oz", "lb", "g", "kg"] as const;
 
 export const ITEM_SELECT = "*, vendor:vendors(name), item_tags(tag:tags(id, name))";
