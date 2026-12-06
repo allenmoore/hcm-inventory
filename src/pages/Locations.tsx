@@ -37,7 +37,7 @@ export function Locations() {
         <Alert kind="info">Start by adding your primary storage location. Inventory is moved from it to other locations.</Alert>
       )}
       <p className="muted">
-        Locations can sit under other locations. People assigned to a location can also see every location under it.
+        Locations can sit under other locations. Region managers and staff assigned to a location also see every location under it; location managers see only their own location.
       </p>
       <div className="table-wrap">
         <table>

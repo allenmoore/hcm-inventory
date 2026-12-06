@@ -44,7 +44,7 @@ export function ItemForm() {
   const editing = Boolean(id);
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { locationId, isAdmin, locations, viewableLocations, units, vendors, tags, reloadLookups } = useApp();
+  const { locationId, viewableLocations, canManageLocation, units, vendors, tags, reloadLookups } = useApp();
 
   const [form, setForm] = useState<FormState>(() => empty(locationId ?? "", params.get("barcode") ?? ""));
   const [tagIds, setTagIds] = useState<string[]>([]);
@@ -182,7 +182,7 @@ export function ItemForm() {
 
   if (loading) return <p>Loading…</p>;
 
-  const allowedLocations = locationTree(isAdmin ? locations : viewableLocations);
+  const allowedLocations = locationTree(viewableLocations.filter((l) => canManageLocation(l.id)));
 
   return (
     <>

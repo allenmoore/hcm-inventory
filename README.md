@@ -6,11 +6,14 @@ Inventory control for Hope Center Ministries: a phone-friendly web app on Netlif
 
 - **Sign in** with a unique email address and a strong password (12+ characters with upper and lower case, a number and a symbol). Admins create accounts; there is no public sign-up.
 - **Roles**
-  - **Admin**: every location, plus users, locations, vendors and tags.
-  - **Location manager**: add, edit, transfer and delete items at their location; add vendors and tags.
-  - **Staff**: view their location's inventory and remove quantities.
-- **Location-scoped access.** Users only see their own location's inventory. This is enforced in the database (row-level security), not just in the app.
-- **Location hierarchy**: a location can sit under another (for example, a region with centers under it), to any depth. Anyone assigned to a location can see, and managers can manage, that location and everything under it. Inventory and history can include sub-locations, and reports can roll them up with a subtotal per location.
+  - **Admin**: every location, plus users, locations, vendors and tags. Admins are never assigned to a location.
+  - **Region manager**: add, edit, transfer and delete items at their location (for example, a region) and every location under it; add vendors and tags. Can't change users.
+  - **Location manager**: add, edit, transfer and delete items at their own location only (not the locations under it); add vendors and tags. Can't change users.
+  - **Staff**: view inventory at their location and every location under it, and remove quantities.
+- **Location-scoped access.** Users only see the inventory their role allows. This is enforced in the database (row-level security), not just in the app.
+- **Profiles**: everyone can update their own name and phone number under My account.
+- **View as** (admins): preview the app exactly as another user sees it. Nothing can be changed during a preview; the app refuses every write before it's sent.
+- **Location hierarchy**: a location can sit under another (for example, a region with centers under it), to any depth. Region managers and staff assigned to a location can see that location and everything under it (and region managers can manage it all); location managers work only at their own location. Inventory and history can include sub-locations, and reports can roll them up with a subtotal per location.
 - **Locations**: one primary storage location, plus others. Inventory transfers from one location to another; at the destination it's added to a matching item (same barcode, or same name and unit) or creates a new one.
 - **Items** have a quantity, a unit type, a value per item and a total value, weight, storage code (dry, cooler, freezer), a "received from" vendor, tags, notes, a photo taken with the phone camera, and a barcode scanned with the phone camera.
 - **Remove quantity** from any item, with an optional reason.

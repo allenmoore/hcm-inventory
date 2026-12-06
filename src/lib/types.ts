@@ -1,4 +1,4 @@
-export type Role = "admin" | "location_manager" | "staff";
+export type Role = "admin" | "region_manager" | "location_manager" | "staff";
 export type StorageCode = "dry" | "cooler" | "freezer";
 export type MovementType = "received" | "removed" | "transfer_out" | "transfer_in" | "adjusted";
 
@@ -6,6 +6,7 @@ export interface Profile {
   id: string;
   email: string;
   full_name: string | null;
+  phone: string | null;
   role: Role;
   location_id: string | null;
   active: boolean;
@@ -77,9 +78,21 @@ export interface Movement {
 
 export const ROLE_LABELS: Record<Role, string> = {
   admin: "Admin",
+  region_manager: "Region manager",
   location_manager: "Location manager",
   staff: "Staff",
 };
+
+/** What each role can do, in plain words (shown on the Users page). */
+export const ROLE_DESCRIPTIONS: Record<Role, string> = {
+  admin: "Everything, at every location: inventory, locations, vendors, tags and users. Not tied to a location.",
+  region_manager: "Add, edit, transfer and delete inventory at their location and every location under it. Can't change users.",
+  location_manager: "Add, edit, transfer and delete inventory at their own location only. Can't change users.",
+  staff: "View inventory at their location and every location under it, and remove quantities.",
+};
+
+/** Roles that can add, edit, transfer and delete inventory. */
+export const MANAGER_ROLES: Role[] = ["admin", "region_manager", "location_manager"];
 
 export const STORAGE_LABELS: Record<StorageCode, string> = {
   dry: "Dry",

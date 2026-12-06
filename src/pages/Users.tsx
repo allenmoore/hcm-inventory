@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { Alert } from "../components/Alert";
 import { Modal } from "../components/Modal";
@@ -7,7 +8,7 @@ import { useApp } from "../lib/auth";
 import { locationTree, treeLabel } from "../lib/locations";
 import { isStrongPassword } from "../lib/password";
 import { errorMessage, supabase } from "../lib/supabase";
-import { ROLE_LABELS, type Profile, type Role } from "../lib/types";
+import { ROLE_DESCRIPTIONS, ROLE_LABELS, type Profile, type Role } from "../lib/types";
 
 async function adminUsers(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("admin-users", { body });
@@ -22,7 +23,9 @@ async function adminUsers(body: Record<string, unknown>) {
 }
 
 export function Users() {
-  const { profile: me, locations, reloadProfile } = useApp();
+  const { profile: me, locations, reloadProfile, startViewAs } = useApp();
+  const navigate = useNavigate();
+  const [editing, setEditing] = useState<Profile | null>(null);
   const [users, setUsers] = useState<Profile[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -39,12 +42,22 @@ export function Users() {
     load();
   }, [load]);
 
-  const update = async (u: Profile, patch: Partial<Pick<Profile, "role" | "location_id" | "full_name">>) => {
+  const update = async (u: Profile, patch: Partial<Pick<Profile, "role" | "location_id" | "full_name" | "phone">>) => {
     setError(null);
+    setNotice(null);
     const { error } = await supabase.from("profiles").update(patch).eq("id", u.id);
     if (error) return setError(errorMessage(error));
     if (u.id === me?.id) reloadProfile();
     load();
+  };
+
+  const changeRole = (u: Profile, role: Role) => {
+    if (role === "admin") {
+      if (!confirm(`Make ${u.email} an admin? Admins can see and change everything, and aren't tied to a location, so their location will be cleared.`)) return;
+      return update(u, { role, location_id: null });
+    }
+    if (u.role === "admin") setNotice(`Choose a location for ${u.email}. Until then they won't see any inventory.`);
+    return update(u, { role });
   };
 
   const setActive = async (u: Profile, active: boolean) => {
@@ -66,11 +79,11 @@ export function Users() {
       </div>
       <Alert>{error}</Alert>
       <Alert kind="success">{notice}</Alert>
-      <p className="muted">
-        Admins see every location. Location managers add, edit and transfer items at their location. Staff view their
-        location's inventory and remove quantities. Anyone assigned to a location also has the same access to every
-        location under it.
-      </p>
+      <ul className="muted role-list">
+        {(Object.keys(ROLE_LABELS) as Role[]).map((r) => (
+          <li key={r}><strong>{ROLE_LABELS[r]}:</strong> {ROLE_DESCRIPTIONS[r]}</li>
+        ))}
+      </ul>
       <div className="table-wrap">
         <table>
           <thead>
@@ -82,21 +95,39 @@ export function Users() {
                 <td>
                   <strong style={{ color: "#000" }}>{u.full_name || "—"}</strong>
                   <div className="muted">{u.email}</div>
+                  {u.phone && <div className="muted"><a href={`tel:${u.phone}`}>{u.phone}</a></div>}
                 </td>
                 <td>
-                  <select value={u.role} onChange={(e) => update(u, { role: e.target.value as Role })} aria-label={`Role for ${u.email}`} disabled={u.id === me?.id}>
+                  <select value={u.role} onChange={(e) => changeRole(u, e.target.value as Role)} aria-label={`Role for ${u.email}`} disabled={u.id === me?.id}>
                     {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
                 </td>
                 <td>
-                  <select value={u.location_id ?? ""} onChange={(e) => update(u, { location_id: e.target.value || null })} aria-label={`Location for ${u.email}`}>
-                    <option value="">{u.role === "admin" ? "All (admin)" : "Not assigned"}</option>
-                    {locationTree(locations).map((r) => <option key={r.location.id} value={r.location.id}>{treeLabel(r)}</option>)}
-                  </select>
+                  {u.role === "admin" ? (
+                    <span className="muted">All locations</span>
+                  ) : (
+                    <select value={u.location_id ?? ""} onChange={(e) => update(u, { location_id: e.target.value || null })} aria-label={`Location for ${u.email}`}>
+                      {!u.location_id && <option value="">Not assigned</option>}
+                      {locationTree(locations).map((r) => <option key={r.location.id} value={r.location.id}>{treeLabel(r)}</option>)}
+                    </select>
+                  )}
                 </td>
                 <td>{u.active ? "Active" : <span className="badge badge-red">Deactivated</span>}</td>
                 <td className="right">
                   <div className="row" style={{ justifyContent: "flex-end" }}>
+                    {u.role !== "admin" && u.active && u.location_id && (
+                      <button
+                        className="btn-secondary btn-sm"
+                        title="See the app exactly as this user does. Nothing can be changed while you preview."
+                        onClick={() => {
+                          startViewAs(u);
+                          navigate("/");
+                        }}
+                      >
+                        View as
+                      </button>
+                    )}
+                    <button className="btn-secondary btn-sm" onClick={() => setEditing(u)}>Edit</button>
                     <button className="btn-secondary btn-sm" onClick={() => setResetting(u)}>Set password</button>
                     {u.id !== me?.id && (
                       <button className="btn-secondary btn-sm" onClick={() => setActive(u, !u.active)}>{u.active ? "Deactivate" : "Reactivate"}</button>
@@ -119,6 +150,16 @@ export function Users() {
           }}
         />
       )}
+      {editing && (
+        <EditUserDialog
+          user={editing}
+          onClose={() => setEditing(null)}
+          onSave={async (patch) => {
+            await update(editing, patch);
+            setEditing(null);
+          }}
+        />
+      )}
       {resetting && (
         <SetPasswordDialog
           user={resetting}
@@ -137,8 +178,9 @@ function CreateUserDialog({ onClose, onCreated }: { onClose: () => void; onCreat
   const { locations } = useApp();
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
   const [role, setRole] = useState<Role>("staff");
-  const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
+  const [locationId, setLocationId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -154,8 +196,9 @@ function CreateUserDialog({ onClose, onCreated }: { onClose: () => void; onCreat
         action: "create",
         email: email.trim().toLowerCase(),
         full_name: fullName,
+        phone,
         role,
-        location_id: locationId || null,
+        location_id: role === "admin" ? null : locationId || null,
         password,
       });
       onCreated(email.trim().toLowerCase());
@@ -171,7 +214,10 @@ function CreateUserDialog({ onClose, onCreated }: { onClose: () => void; onCreat
       <form className="stack" onSubmit={submit}>
         <Alert>{error}</Alert>
         <div className="field"><label htmlFor="u-email">Email (username)</label><input id="u-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" required autoFocus /></div>
-        <div className="field"><label htmlFor="u-name">Full name</label><input id="u-name" value={fullName} onChange={(e) => setFullName(e.target.value)} /></div>
+        <div className="grid grid-2">
+          <div className="field"><label htmlFor="u-name">Full name</label><input id="u-name" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} /></div>
+          <div className="field"><label htmlFor="u-phone">Phone number <span className="hint">(optional)</span></label><input id="u-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={40} /></div>
+        </div>
         <div className="grid grid-2">
           <div className="field">
             <label htmlFor="u-role">Role</label>
@@ -179,14 +225,17 @@ function CreateUserDialog({ onClose, onCreated }: { onClose: () => void; onCreat
               {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
-          <div className="field">
-            <label htmlFor="u-loc">Location</label>
-            <select id="u-loc" value={locationId} onChange={(e) => setLocationId(e.target.value)}>
-              {role === "admin" && <option value="">All (admin)</option>}
-              {locationTree(locations).map((r) => <option key={r.location.id} value={r.location.id}>{treeLabel(r)}</option>)}
-            </select>
-          </div>
+          {role !== "admin" && (
+            <div className="field">
+              <label htmlFor="u-loc">Location</label>
+              <select id="u-loc" value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+                {!locationId && <option value="">Choose a location</option>}
+                {locationTree(locations).map((r) => <option key={r.location.id} value={r.location.id}>{treeLabel(r)}</option>)}
+              </select>
+            </div>
+          )}
         </div>
+        <p className="hint muted">{ROLE_DESCRIPTIONS[role]}</p>
         <PasswordField label="Temporary password" value={password} onChange={setPassword} />
         <div className="modal-actions">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
@@ -224,6 +273,40 @@ function SetPasswordDialog({ user, onClose, onDone }: { user: Profile; onClose: 
         <div className="modal-actions">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
           <button type="submit" disabled={busy}>Save password</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function EditUserDialog({
+  user,
+  onClose,
+  onSave,
+}: {
+  user: Profile;
+  onClose: () => void;
+  onSave: (patch: { full_name: string | null; phone: string | null }) => Promise<void>;
+}) {
+  const [fullName, setFullName] = useState(user.full_name ?? "");
+  const [phone, setPhone] = useState(user.phone ?? "");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    await onSave({ full_name: fullName.trim() || null, phone: phone.trim() || null });
+    setBusy(false);
+  };
+
+  return (
+    <Modal title={`Edit ${user.email}`} onClose={onClose}>
+      <form className="stack" onSubmit={submit}>
+        <div className="field"><label htmlFor="e-name">Full name</label><input id="e-name" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} autoFocus /></div>
+        <div className="field"><label htmlFor="e-phone">Phone number</label><input id="e-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={40} /></div>
+        <div className="modal-actions">
+          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button type="submit" disabled={busy}>Save</button>
         </div>
       </form>
     </Modal>

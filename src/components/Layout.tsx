@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { BRAND } from "../brand";
-import { useApp } from "../lib/auth";
+import { useApp, useRoleSummary } from "../lib/auth";
 import { locationTree, treeLabel } from "../lib/locations";
 
 export function Layout() {
-  const { profile, isAdmin, canManage, viewableLocations, locationId, setLocationId, signOut } = useApp();
+  const { profile, isAdmin, canManage, viewableLocations, locationId, setLocationId, signOut, viewingAs, stopViewAs } = useApp();
+  const navigate = useNavigate();
+  const previewSummary = useRoleSummary(viewingAs);
   const [open, setOpen] = useState(false);
   const routerLocation = useLocation();
   const [lastPath, setLastPath] = useState(routerLocation.pathname);
@@ -19,6 +21,23 @@ export function Layout() {
   return (
     <>
       <header className="app-header">
+        {viewingAs && (
+          <div className="preview-bar" role="status">
+            <span>
+              Viewing as <strong>{viewingAs.full_name || viewingAs.email}</strong>
+              <span className="hide-mobile"> ({previewSummary})</span>. Changes are turned off.
+            </span>
+            <button
+              className="btn-sm"
+              onClick={() => {
+                stopViewAs();
+                navigate("/users");
+              }}
+            >
+              Exit preview
+            </button>
+          </div>
+        )}
         <div className="bar">
           <NavLink to="/" aria-label="Inventory home">
             <img src={BRAND.logo.reversed} alt={BRAND.name} className="logo" />

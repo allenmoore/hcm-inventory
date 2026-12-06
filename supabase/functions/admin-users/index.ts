@@ -9,7 +9,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const ROLES = ["admin", "location_manager", "staff"] as const;
+const ROLES = ["admin", "region_manager", "location_manager", "staff"] as const;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Keep in sync with src/lib/password.ts
@@ -62,13 +62,15 @@ Deno.serve(async (req) => {
         const password = String(body.password ?? "");
         const fullName = String(body.full_name ?? "").trim() || null;
         const role = String(body.role ?? "staff");
-        const locationId = body.location_id ? String(body.location_id) : null;
+        const phone = String(body.phone ?? "").trim() || null;
+        const locationId = role === "admin" ? null : body.location_id ? String(body.location_id) : null;
 
         if (!EMAIL_RE.test(email)) return json({ error: "Enter a valid email address" }, 400);
         const problems = passwordProblems(password);
         if (problems.length) return json({ error: `Password needs ${problems.join(", ")}` }, 400);
         if (!ROLES.includes(role as typeof ROLES[number])) return json({ error: "Unknown role" }, 400);
         if (role !== "admin" && !locationId) return json({ error: "Choose a location for this user" }, 400);
+        if (phone && phone.length > 40) return json({ error: "Phone number is too long" }, 400);
 
         const { data: existing } = await admin.from("profiles").select("id").ilike("email", email).maybeSingle();
         if (existing) return json({ error: "A user with this email already exists" }, 409);
@@ -86,7 +88,7 @@ Deno.serve(async (req) => {
 
         const { error: profileErr } = await admin
           .from("profiles")
-          .update({ role, location_id: locationId, full_name: fullName })
+          .update({ role, location_id: locationId, full_name: fullName, phone })
           .eq("id", created.user.id);
         if (profileErr) return json({ error: profileErr.message }, 400);
 
