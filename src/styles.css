@@ -343,6 +343,9 @@ tfoot td { font-weight: 700; color: var(--navy); background: var(--surface); }
 .pw-rules li.ok { color: #1e5b40; }
 .pw-rules li.ok::before { content: "● "; }
 
+.code-block { margin: 0; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.8rem; white-space: pre-wrap; word-break: break-all; color: #222; }
+code { font-size: 0.85em; }
+
 .role-list { margin: 0 0 16px; padding-left: 18px; }
 .role-list li + li { margin-top: 2px; }
 .role-list strong { color: var(--navy); }

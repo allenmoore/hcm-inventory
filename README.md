@@ -12,6 +12,7 @@ Inventory control for Hope Center Ministries: a phone-friendly web app on Netlif
   - **Staff**: view inventory at their location and every location under it, and remove quantities.
 - **Location-scoped access.** Users only see the inventory their role allows. This is enforced in the database (row-level security), not just in the app.
 - **Vendors** ("received from") each belong to a location (required). A location's vendors are offered for items there and at every location under it. Region and location managers add, edit and delete vendors at their location and every location under it.
+- **Feeds** (admins): read-only JSON feeds of a location's current inventory for other apps and websites, one revocable key per feed. See [docs/inventory-feed.md](docs/inventory-feed.md).
 - **Profiles**: everyone can update their own name and phone number under My account.
 - **View as** (admins): preview the app exactly as another user sees it. Nothing can be changed during a preview; the app refuses every write before it's sent.
 - **Location hierarchy**: a location can sit under another (for example, a region with centers under it), to any depth. Region managers and staff assigned to a location can see that location and everything under it (and region managers can manage it all); location managers work only at their own location. Inventory and history can include sub-locations, and reports can roll them up with a subtotal per location.
@@ -42,6 +43,7 @@ The camera needs HTTPS (or `localhost`). To test scanning on a phone, use the Ne
 
 - Project: `hcm-inventory` (ref `jjebfxncbefilmpcpjsh`, us-east-1)
 - `supabase/migrations/`: schema, row-level security policies, the `remove_quantity` and `transfer_item` functions, and the private `item-images` storage bucket
+- `supabase/functions/inventory-feed/`: the JSON feed (checks its own feed keys, so it's deployed without Supabase's sign-in check)
 - `supabase/functions/admin-users/`: admin-only user creation, password resets and deactivation (uses the service role key, which never leaves Supabase)
 
 ### One-time dashboard settings

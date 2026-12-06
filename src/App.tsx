@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { useApp } from "./lib/auth";
 import { Account } from "./pages/Account";
+import { Feeds } from "./pages/Feeds";
 import { ForgotPassword } from "./pages/ForgotPassword";
 import { History } from "./pages/History";
 import { Inventory } from "./pages/Inventory";
@@ -56,6 +57,7 @@ export function App() {
         <Route path="vendors" element={canManage ? <Vendors /> : <Navigate to="/" />} />
         <Route path="locations" element={isAdmin ? <Locations /> : <Navigate to="/" />} />
         <Route path="users" element={isAdmin ? <Users /> : <Navigate to="/" />} />
+        <Route path="feeds" element={isAdmin ? <Feeds /> : <Navigate to="/" />} />
         <Route path="account" element={<Account />} />
         <Route path="reset-password" element={<ResetPassword />} />
         <Route path="*" element={<Navigate to="/" replace />} />

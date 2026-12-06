@@ -23,7 +23,7 @@ export function Layout() {
   // Setup pages, grouped under "Manage"
   const manageLinks: ManageLink[] = [
     ...(canManage ? [{ to: "/vendors", label: "Vendors & tags" }] : []),
-    ...(isAdmin ? [{ to: "/locations", label: "Locations" }, { to: "/users", label: "Users" }] : []),
+    ...(isAdmin ? [{ to: "/locations", label: "Locations" }, { to: "/users", label: "Users" }, { to: "/feeds", label: "Feeds" }] : []),
   ];
 
   return (
