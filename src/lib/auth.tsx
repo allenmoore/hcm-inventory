@@ -25,6 +25,8 @@ interface AppState {
   /** Admins: all locations. Location managers: their own location. Others: their location and everything below it. */
   viewableLocations: Location[];
   canManageLocation: (id: string | null | undefined) => boolean;
+  /** Deleting items: admins anywhere, region managers within their region. */
+  canDeleteItemAt: (id: string | null | undefined) => boolean;
   units: Unit[];
   /** Vendors this user can see: shared ones, ones in their part of the hierarchy, and ones above their location. */
   vendors: Vendor[];
@@ -207,6 +209,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [visibleVendors, locations],
   );
 
+  const canDeleteItemAt = useCallback(
+    (id: string | null | undefined) =>
+      Boolean(id) && (isAdmin || (profile?.role === "region_manager" && viewableLocations.some((l) => l.id === id))),
+    [isAdmin, profile, viewableLocations],
+  );
+
   const signOut = useCallback(async () => {
     stopViewAs();
     await supabase.auth.signOut();
@@ -228,6 +236,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       locations: visibleLocations,
       viewableLocations,
       canManageLocation,
+      canDeleteItemAt,
       units,
       vendors: visibleVendors,
       vendorsFor,
@@ -242,7 +251,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }),
     [session, profile, realProfile, viewingAs, startViewAs, stopViewAs, loading, isAdmin, canManage, locationId,
       setLocationId, visibleLocations, viewableLocations,
-      canManageLocation, units, visibleVendors, vendorsFor, vendorLocations, canManageVendor, tags,
+      canManageLocation, canDeleteItemAt, units, visibleVendors, vendorsFor, vendorLocations, canManageVendor, tags,
       reloadLookups, reloadProfile, signOut, recovering],
   );
 

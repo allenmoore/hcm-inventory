@@ -37,7 +37,7 @@ export function History() {
     <>
       <div className="page-head"><h1>{locationName} history</h1></div>
       <Alert>{error}</Alert>
-      <p className="muted">The most recent 200 changes here and at any locations under it: items received, removed, transferred or adjusted.</p>
+      <p className="muted">The most recent 200 changes here and at any locations under it: items received, removed, transferred, adjusted or deleted.</p>
       <MovementTable movements={movements} people={people} />
     </>
   );

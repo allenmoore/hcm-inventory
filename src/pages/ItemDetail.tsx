@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Alert } from "../components/Alert";
 import { ItemImage } from "../components/ItemImage";
 import { RemoveQuantityDialog, TransferDialog } from "../components/ItemDialogs";
+import { Modal } from "../components/Modal";
 import { MovementTable } from "../components/MovementTable";
 import { StorageBadge } from "../components/StorageBadge";
 import { useApp, useLocationPath } from "../lib/auth";
@@ -13,12 +14,13 @@ import { ITEM_SELECT, type Item, type Movement } from "../lib/types";
 export function ItemDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { units, canManageLocation, viewableLocations } = useApp();
+  const { units, canManageLocation, canDeleteItemAt, viewableLocations } = useApp();
   const [item, setItem] = useState<Item | null>(null);
   const [movements, setMovements] = useState<Movement[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [dialog, setDialog] = useState<"remove" | "transfer" | null>(null);
+  const [dialog, setDialog] = useState<"remove" | "transfer" | "delete" | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const locationName = useLocationPath(item?.location_id);
 
   const load = useCallback(async () => {
@@ -43,11 +45,18 @@ export function ItemDetail() {
   const canManageItem = canManageLocation(item.location_id);
   const unitLabel = units.find((u) => u.code === item.unit)?.label ?? item.unit;
 
+  const canDelete = canDeleteItemAt(item.location_id);
+
   const del = async () => {
-    if (!confirm(`Delete ${item.name}? Its history is kept, but the item is removed from inventory.`)) return;
-    const { error } = await supabase.from("items").delete().eq("id", item.id);
-    if (error) return setError(errorMessage(error));
-    navigate("/", { replace: true });
+    setDeleting(true);
+    // select() so a delete the database refused (no matching row for this user) is caught
+    const { data, error } = await supabase.from("items").delete().eq("id", item.id).select("id");
+    setDeleting(false);
+    if (error || !data?.length) {
+      setDialog(null);
+      return setError(error ? errorMessage(error) : "You don't have permission to delete this item.");
+    }
+    navigate("/", { replace: true, state: { notice: `${item.name} was deleted.` } });
   };
 
   return (
@@ -57,6 +66,7 @@ export function ItemDetail() {
         <button className="btn-danger" disabled={Number(item.quantity) <= 0} onClick={() => setDialog("remove")}>Remove quantity</button>
         {canManageItem && <button className="btn-secondary" disabled={Number(item.quantity) <= 0} onClick={() => setDialog("transfer")}>Transfer</button>}
         {canManageItem && <Link className="btn btn-secondary" to={`/items/${item.id}/edit`}>Edit</Link>}
+        {canDelete && <button className="btn-secondary btn-danger-outline" onClick={() => setDialog("delete")}>Delete item</button>}
       </div>
       <Alert>{error}</Alert>
 
@@ -91,11 +101,26 @@ export function ItemDetail() {
         <MovementTable movements={movements} showItem={false} />
       </div>
 
-      {canManageItem && (
-        <p className="right"><button className="btn-link" style={{ color: "var(--red)" }} onClick={del}>Delete this item</button></p>
-      )}
 
       {dialog === "remove" && <RemoveQuantityDialog item={item} onClose={() => setDialog(null)} onDone={() => { setDialog(null); load(); }} />}
+      {dialog === "delete" && (
+        <Modal title={`Delete ${item.name}?`} onClose={() => setDialog(null)}>
+          <div className="stack">
+            <p style={{ margin: 0 }}>
+              This removes <strong>{item.name}</strong> from inventory at {locationName}
+              {Number(item.quantity) > 0 && <>, including the <strong>{formatQty(item.quantity)} {unitLabel}</strong> still on hand</>}.
+            </p>
+            <p className="muted" style={{ margin: 0 }}>
+              The deletion is recorded in History with your name. It can't be undone. To take stock out of inventory
+              instead, use Remove quantity.
+            </p>
+            <div className="modal-actions">
+              <button type="button" className="btn-secondary" onClick={() => setDialog(null)}>Cancel</button>
+              <button type="button" className="btn-danger" disabled={deleting} onClick={del}>Delete item</button>
+            </div>
+          </div>
+        </Modal>
+      )}
       {dialog === "transfer" && <TransferDialog item={item} onClose={() => setDialog(null)} onDone={() => { setDialog(null); load(); }} />}
     </>
   );

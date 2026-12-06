@@ -28,7 +28,7 @@ export function MovementTable({ movements, showItem = true, people = {} }: { mov
               <td style={{ whiteSpace: "nowrap" }}>{formatDate(m.created_at)}</td>
               {showItem && <td>{m.item_name}</td>}
               <td>
-                <span className={`badge ${m.type === "removed" ? "badge-red" : ""}`}>{MOVEMENT_LABELS[m.type]}</span>
+                <span className={`badge ${m.type === "removed" || m.type === "deleted" ? "badge-red" : ""}`}>{MOVEMENT_LABELS[m.type]}</span>
               </td>
               <td className="num">{formatQty(m.quantity)} {m.unit}</td>
               <td className="hide-mobile">

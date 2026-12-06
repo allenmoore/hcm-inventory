@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Alert } from "../components/Alert";
 import { ItemImage } from "../components/ItemImage";
 import { RemoveQuantityDialog } from "../components/ItemDialogs";
@@ -18,6 +18,7 @@ export function Inventory() {
   const showSubs = hasSubs && includeSubs;
   const scopeKey = locationId ? (showSubs ? descendantIds(locationId, viewableLocations) : [locationId]).join(",") : "";
   const navigate = useNavigate();
+  const notice = (useLocation().state as { notice?: string } | null)?.notice ?? null;
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +77,7 @@ export function Inventory() {
         {canManage && <Link to="/items/new" className="btn">Add item</Link>}
       </div>
       <Alert>{error}</Alert>
+      <Alert kind="success">{notice}</Alert>
 
       <div className="stats">
         <div className="stat"><div className="label">Items shown</div><div className="value">{filtered.length}</div></div>

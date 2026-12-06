@@ -8,7 +8,7 @@ Inventory control for Hope Center Ministries: a phone-friendly web app on Netlif
 - **Roles**
   - **Admin**: every location, plus users, locations, vendors and tags. Admins are never assigned to a location.
   - **Region manager**: add, edit, transfer and delete items at their location (for example, a region) and every location under it; manage vendors in their area and add tags. Can't change users.
-  - **Location manager**: add, edit, transfer and delete items at their own location only (not the locations under it); manage vendors at their location and every location under it, and add tags. Can't change users.
+  - **Location manager**: add, edit and transfer items at their own location only (deleting items is for admins and region managers) (not the locations under it); manage vendors at their location and every location under it, and add tags. Can't change users.
   - **Staff**: view inventory at their location and every location under it, and remove quantities.
 - **Location-scoped access.** Users only see the inventory their role allows. This is enforced in the database (row-level security), not just in the app.
 - **Vendors** ("received from") each belong to a location (required). A location's vendors are offered for items there and at every location under it. Region and location managers add, edit and delete vendors at their location and every location under it.

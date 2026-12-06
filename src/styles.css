@@ -285,6 +285,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-secondary:hover { background: var(--surface); }
 .btn-danger { background: var(--red); border-color: var(--red); }
 .btn-danger:hover { background: #b9402f; }
+.btn-danger-outline { color: var(--red); border-color: var(--red); }
+.btn-danger-outline:hover { background: #fbecea; }
 .btn-link { background: none; border: none; color: var(--link); padding: 0; min-height: 0; font-family: var(--font); font-weight: normal; }
 .btn-link:hover { background: none; text-decoration: underline; }
 .btn-sm { padding: 6px 10px; min-height: 34px; font-size: 0.875rem; }
