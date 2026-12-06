@@ -30,8 +30,7 @@ export interface Unit {
 export interface Vendor {
   id: string;
   name: string;
-  /** null = shared with every location (admins manage these) */
-  location_id: string | null;
+  location_id: string;
   contact_name: string | null;
   phone: string | null;
   email: string | null;

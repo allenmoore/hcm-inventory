@@ -7,8 +7,8 @@ import type { Vendor } from "../lib/types";
 import { VendorDialog } from "./ItemForm";
 
 export function Vendors() {
-  const { vendors, tags, isAdmin, reloadLookups, locations, locationId, canManageVendor, vendorLocations } = useApp();
-  const where = (v: Vendor) => (v.location_id ? locationPath(v.location_id, locations) || "Another location" : "All locations");
+  const { vendors, tags, isAdmin, reloadLookups, locations, canManageVendor, vendorLocations } = useApp();
+  const where = (v: Vendor) => locationPath(v.location_id, locations) || "Another location";
   const sorted = [...vendors].sort((a, b) => where(a).localeCompare(where(b)) || a.name.localeCompare(b.name));
   const anyActions = sorted.some(canManageVendor);
   const [editing, setEditing] = useState<Vendor | "new" | null>(null);
@@ -48,8 +48,7 @@ export function Vendors() {
 
       <h2>Received from (vendors)</h2>
       <p className="muted">
-        A vendor tied to a location is offered for items at that location and every location under it. Shared vendors
-        are offered everywhere{isAdmin ? "" : " and are managed by admins"}.
+        Each vendor belongs to a location and is offered for items at that location and every location under it.
       </p>
       <div className="table-wrap" style={{ marginBottom: 24 }}>
         <table>
@@ -59,7 +58,7 @@ export function Vendors() {
             {sorted.map((v) => (
               <tr key={v.id}>
                 <td><strong style={{ color: "#000" }}>{v.name}</strong>{v.notes && <div className="muted">{v.notes}</div>}</td>
-                <td>{v.location_id ? where(v) : <span className="badge">All locations</span>}</td>
+                <td>{where(v)}</td>
                 <td className="hide-mobile">{v.contact_name}</td>
                 <td className="hide-mobile">{v.phone}</td>
                 <td className="hide-mobile">{v.email}</td>
@@ -101,7 +100,6 @@ export function Vendors() {
       {editing && (
         <VendorDialog
           vendor={editing === "new" ? undefined : editing}
-          defaultLocationId={locationId}
           onClose={() => setEditing(null)}
           onCreated={() => {
             setEditing(null);
