@@ -4,6 +4,7 @@ import { Alert } from "../components/Alert";
 import { Modal } from "../components/Modal";
 import { PasswordField } from "../components/PasswordField";
 import { useApp } from "../lib/auth";
+import { locationTree, treeLabel } from "../lib/locations";
 import { isStrongPassword } from "../lib/password";
 import { errorMessage, supabase } from "../lib/supabase";
 import { ROLE_LABELS, type Profile, type Role } from "../lib/types";
@@ -67,7 +68,8 @@ export function Users() {
       <Alert kind="success">{notice}</Alert>
       <p className="muted">
         Admins see every location. Location managers add, edit and transfer items at their location. Staff view their
-        location's inventory and remove quantities.
+        location's inventory and remove quantities. Anyone assigned to a location also has the same access to every
+        location under it.
       </p>
       <div className="table-wrap">
         <table>
@@ -89,7 +91,7 @@ export function Users() {
                 <td>
                   <select value={u.location_id ?? ""} onChange={(e) => update(u, { location_id: e.target.value || null })} aria-label={`Location for ${u.email}`}>
                     <option value="">{u.role === "admin" ? "All (admin)" : "Not assigned"}</option>
-                    {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                    {locationTree(locations).map((r) => <option key={r.location.id} value={r.location.id}>{treeLabel(r)}</option>)}
                   </select>
                 </td>
                 <td>{u.active ? "Active" : <span className="badge badge-red">Deactivated</span>}</td>
@@ -181,7 +183,7 @@ function CreateUserDialog({ onClose, onCreated }: { onClose: () => void; onCreat
             <label htmlFor="u-loc">Location</label>
             <select id="u-loc" value={locationId} onChange={(e) => setLocationId(e.target.value)}>
               {role === "admin" && <option value="">All (admin)</option>}
-              {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              {locationTree(locations).map((r) => <option key={r.location.id} value={r.location.id}>{treeLabel(r)}</option>)}
             </select>
           </div>
         </div>

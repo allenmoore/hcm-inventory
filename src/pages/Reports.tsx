@@ -2,34 +2,40 @@ import { useEffect, useState } from "react";
 import { Alert } from "../components/Alert";
 import { useApp } from "../lib/auth";
 import { formatMoney } from "../lib/format";
+import { descendantIds, hasChildren, locationPath, locationTree, treeLabel } from "../lib/locations";
 import { errorMessage, supabase } from "../lib/supabase";
 import { ITEM_SELECT, type Item } from "../lib/types";
 
 export function Reports() {
-  const { locations, locationId, isAdmin, profile, units } = useApp();
-  const available = isAdmin ? locations : locations.filter((l) => l.id === profile?.location_id);
-  const [selected, setSelected] = useState(locationId ?? available[0]?.id ?? "");
+  const { viewableLocations, locationId, profile, units } = useApp();
+  const options = locationTree(viewableLocations);
+  const [selected, setSelected] = useState(locationId ?? options[0]?.location.id ?? "");
+  const [includeSubs, setIncludeSubs] = useState(true);
   const [includeEmpty, setIncludeEmpty] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const hasSubs = selected ? hasChildren(selected, viewableLocations) : false;
+  const rollUp = hasSubs && includeSubs;
+  const scope = selected ? (rollUp ? descendantIds(selected, viewableLocations) : [selected]).join(",") : "";
+
   useEffect(() => {
-    if (!selected) return;
+    if (!scope) return;
     supabase
       .from("items")
       .select(ITEM_SELECT)
-      .eq("location_id", selected)
+      .in("location_id", scope.split(","))
       .order("storage_code")
       .order("name")
       .then(({ data, error }) => {
         if (error) setError(errorMessage(error));
         else setItems((data as Item[]) ?? []);
       });
-  }, [selected]);
+  }, [scope]);
 
   const reportItems = includeEmpty ? items : items.filter((i) => Number(i.quantity) > 0);
-  const location = locations.find((l) => l.id === selected);
+  const location = viewableLocations.find((l) => l.id === selected);
 
   const make = async (mode: "download" | "print") => {
     if (!location) return;
@@ -37,9 +43,24 @@ export function Reports() {
     setError(null);
     try {
       const { buildInventoryReport } = await import("../lib/report");
+      // Group by location in tree order when sub-locations are included
+      const order = new Map(options.map((r, i) => [r.location.id, i]));
+      const groups = rollUp
+        ? scope
+            .split(",")
+            .sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))
+            .map((id) => ({
+              title: locationPath(id, viewableLocations),
+              items: reportItems.filter((i) => i.location_id === id),
+            }))
+            .filter((g) => g.items.length > 0)
+        : undefined;
       const doc = await buildInventoryReport({
         location,
+        locationTitle: locationPath(location.id, viewableLocations),
+        includesSubLocations: rollUp,
         items: reportItems,
+        groups,
         units,
         preparedBy: profile?.full_name || profile?.email || "",
       });
@@ -63,13 +84,18 @@ export function Reports() {
       <Alert>{error}</Alert>
       <div className="card stack">
         <h2>Location inventory report</h2>
-        <p>A PDF of every item at one location, with quantities, values and the Hope Center Ministries logo.</p>
-        <div className="field" style={{ maxWidth: 360 }}>
+        <p>A PDF of every item at a location, with quantities, values and the Hope Center Ministries logo.</p>
+        <div className="field" style={{ maxWidth: 420 }}>
           <label htmlFor="r-loc">Location</label>
-          <select id="r-loc" value={selected} onChange={(e) => setSelected(e.target.value)} disabled={!isAdmin}>
-            {available.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          <select id="r-loc" value={selected} onChange={(e) => setSelected(e.target.value)} disabled={options.length < 2}>
+            {options.map((r) => <option key={r.location.id} value={r.location.id}>{treeLabel(r)}</option>)}
           </select>
         </div>
+        {hasSubs && (
+          <label className="row" style={{ fontWeight: "normal", color: "var(--gray)" }}>
+            <input type="checkbox" checked={includeSubs} onChange={(e) => setIncludeSubs(e.target.checked)} /> Include the locations under {location?.name} (grouped, with subtotals)
+          </label>
+        )}
         <label className="row" style={{ fontWeight: "normal", color: "var(--gray)" }}>
           <input type="checkbox" checked={includeEmpty} onChange={(e) => setIncludeEmpty(e.target.checked)} /> Include items with zero on hand
         </label>

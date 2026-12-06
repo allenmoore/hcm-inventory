@@ -5,7 +5,7 @@ import { ItemImage } from "../components/ItemImage";
 import { RemoveQuantityDialog, TransferDialog } from "../components/ItemDialogs";
 import { MovementTable } from "../components/MovementTable";
 import { StorageBadge } from "../components/StorageBadge";
-import { useApp, useLocationName } from "../lib/auth";
+import { useApp, useLocationPath } from "../lib/auth";
 import { formatMoney, formatQty } from "../lib/format";
 import { errorMessage, supabase } from "../lib/supabase";
 import { ITEM_SELECT, type Item, type Movement } from "../lib/types";
@@ -13,13 +13,13 @@ import { ITEM_SELECT, type Item, type Movement } from "../lib/types";
 export function ItemDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { units, isAdmin, profile } = useApp();
+  const { units, canManageLocation } = useApp();
   const [item, setItem] = useState<Item | null>(null);
   const [movements, setMovements] = useState<Movement[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [dialog, setDialog] = useState<"remove" | "transfer" | null>(null);
-  const locationName = useLocationName(item?.location_id);
+  const locationName = useLocationPath(item?.location_id);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -40,7 +40,7 @@ export function ItemDetail() {
   if (loading) return <p>Loading…</p>;
   if (!item) return <div className="card"><p>This item wasn't found, or it's at a location you can't see.</p><Link to="/">Back to inventory</Link></div>;
 
-  const canManageItem = isAdmin || (profile?.role === "location_manager" && profile.location_id === item.location_id);
+  const canManageItem = canManageLocation(item.location_id);
   const unitLabel = units.find((u) => u.code === item.unit)?.label ?? item.unit;
 
   const del = async () => {

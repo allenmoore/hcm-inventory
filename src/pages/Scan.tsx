@@ -1,13 +1,14 @@
 import { useCallback, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BarcodeScanner } from "../components/LazyBarcodeScanner";
-import { useApp, useLocationName } from "../lib/auth";
+import { useApp, useLocationPath } from "../lib/auth";
+import { descendantIds } from "../lib/locations";
 import { supabase } from "../lib/supabase";
 
 /** Scan a barcode to jump to the item at your location, or start adding it. */
 export function Scan() {
-  const { locationId, canManage } = useApp();
-  const locationName = useLocationName(locationId);
+  const { locationId, canManage, viewableLocations } = useApp();
+  const locationName = useLocationPath(locationId);
   const navigate = useNavigate();
   const [scanning, setScanning] = useState(true);
   const [notFound, setNotFound] = useState<string | null>(null);
@@ -15,18 +16,21 @@ export function Scan() {
   const onDetected = useCallback(
     async (code: string) => {
       setScanning(false);
+      // Look at this location first, then the locations under it
+      const scope = descendantIds(locationId!, viewableLocations);
       const { data } = await supabase
         .from("items")
-        .select("id")
-        .eq("location_id", locationId!)
-        .eq("barcode", code)
-        .order("quantity", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (data) navigate(`/items/${data.id}`);
+        .select("id, location_id, quantity")
+        .in("location_id", scope)
+        .eq("barcode", code);
+      const rows = data ?? [];
+      const best =
+        rows.filter((r) => r.location_id === locationId).sort((a, b) => b.quantity - a.quantity)[0] ??
+        rows.sort((a, b) => b.quantity - a.quantity)[0];
+      if (best) navigate(`/items/${best.id}`);
       else setNotFound(code);
     },
-    [locationId, navigate],
+    [locationId, navigate, viewableLocations],
   );
 
   if (!locationId) return <div className="card"><p>Your account isn't assigned to a location yet.</p></div>;

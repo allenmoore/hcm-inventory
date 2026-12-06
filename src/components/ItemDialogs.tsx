@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Alert } from "./Alert";
 import { Modal } from "./Modal";
 import { useApp } from "../lib/auth";
+import { locationTree, treeLabel } from "../lib/locations";
 import { formatQty } from "../lib/format";
 import { errorMessage, supabase } from "../lib/supabase";
 import type { Item } from "../lib/types";
@@ -53,8 +54,8 @@ export function RemoveQuantityDialog({ item, onClose, onDone }: { item: Item; on
 
 export function TransferDialog({ item, onClose, onDone }: { item: Item; onClose: () => void; onDone: () => void }) {
   const { units, locations } = useApp();
-  const destinations = locations.filter((l) => l.id !== item.location_id);
-  const [to, setTo] = useState(destinations[0]?.id ?? "");
+  const destinations = locationTree(locations).filter((r) => r.location.id !== item.location_id);
+  const [to, setTo] = useState(destinations[0]?.location.id ?? "");
   const [qty, setQty] = useState(String(item.quantity));
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -92,8 +93,8 @@ export function TransferDialog({ item, onClose, onDone }: { item: Item; onClose:
           <div className="field">
             <label htmlFor="tr-to">Move to</label>
             <select id="tr-to" value={to} onChange={(e) => setTo(e.target.value)}>
-              {destinations.map((l) => (
-                <option key={l.id} value={l.id}>{l.name}</option>
+              {destinations.map((r) => (
+                <option key={r.location.id} value={r.location.id}>{treeLabel(r)}</option>
               ))}
             </select>
           </div>

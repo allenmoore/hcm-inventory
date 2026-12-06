@@ -17,6 +17,7 @@ export interface Location {
   name: string;
   address: string | null;
   is_primary: boolean;
+  parent_id: string | null;
 }
 
 export interface Unit {

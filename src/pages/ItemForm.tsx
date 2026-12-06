@@ -5,6 +5,7 @@ import { BarcodeScanner } from "../components/LazyBarcodeScanner";
 import { Modal } from "../components/Modal";
 import { PhotoCapture } from "../components/PhotoCapture";
 import { useApp } from "../lib/auth";
+import { locationTree, treeLabel } from "../lib/locations";
 import { formatMoney } from "../lib/format";
 import { uploadItemImage } from "../lib/images";
 import { errorMessage, supabase } from "../lib/supabase";
@@ -43,7 +44,7 @@ export function ItemForm() {
   const editing = Boolean(id);
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { locationId, isAdmin, profile, locations, units, vendors, tags, reloadLookups } = useApp();
+  const { locationId, isAdmin, locations, viewableLocations, units, vendors, tags, reloadLookups } = useApp();
 
   const [form, setForm] = useState<FormState>(() => empty(locationId ?? "", params.get("barcode") ?? ""));
   const [tagIds, setTagIds] = useState<string[]>([]);
@@ -181,7 +182,7 @@ export function ItemForm() {
 
   if (loading) return <p>Loading…</p>;
 
-  const allowedLocations = isAdmin ? locations : locations.filter((l) => l.id === profile?.location_id);
+  const allowedLocations = locationTree(isAdmin ? locations : viewableLocations);
 
   return (
     <>
@@ -207,8 +208,8 @@ export function ItemForm() {
             {!editing && (
               <div className="field">
                 <label htmlFor="location">Location</label>
-                <select id="location" value={form.location_id} onChange={(e) => set("location_id", e.target.value)} disabled={!isAdmin}>
-                  {allowedLocations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                <select id="location" value={form.location_id} onChange={(e) => set("location_id", e.target.value)} disabled={allowedLocations.length < 2}>
+                  {allowedLocations.map((r) => <option key={r.location.id} value={r.location.id}>{treeLabel(r)}</option>)}
                 </select>
               </div>
             )}

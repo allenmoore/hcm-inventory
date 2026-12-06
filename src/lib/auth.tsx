@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { descendantIds, locationPath } from "./locations";
 import { supabase } from "./supabase";
 import type { Location, Profile, Tag, Unit, Vendor } from "./types";
 
@@ -9,10 +10,14 @@ interface AppState {
   loading: boolean;
   isAdmin: boolean;
   canManage: boolean; // admin or location manager
-  /** Location whose inventory is being viewed. Fixed for non-admins; admins can switch. */
+  /** Location whose inventory is being viewed. Users can switch within the locations they can see. */
   locationId: string | null;
   setLocationId: (id: string) => void;
+  /** Every location the user can see (RLS may also return others, e.g. transfer destinations for managers). */
   locations: Location[];
+  /** Admins: all locations. Others: their assigned location and everything below it. */
+  viewableLocations: Location[];
+  canManageLocation: (id: string | null | undefined) => boolean;
   units: Unit[];
   vendors: Vendor[];
   tags: Tag[];
@@ -25,7 +30,7 @@ interface AppState {
 }
 
 const AppContext = createContext<AppState | null>(null);
-const ADMIN_LOCATION_KEY = "hcm.admin.location";
+const LOCATION_KEY = "hcm.location";
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -36,9 +41,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [units, setUnits] = useState<Unit[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
-  const [adminLocationId, setAdminLocationId] = useState<string | null>(
-    () => localStorage.getItem(ADMIN_LOCATION_KEY),
-  );
+  const [chosenLocationId, setChosenLocationId] = useState<string | null>(() => localStorage.getItem(LOCATION_KEY));
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -86,16 +89,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const isAdmin = profile?.active === true && profile.role === "admin";
   const canManage = profile?.active === true && (profile.role === "admin" || profile.role === "location_manager");
 
-  let locationId: string | null = profile?.location_id ?? null;
-  if (isAdmin) {
-    const valid = locations.find((l) => l.id === adminLocationId);
-    locationId = valid?.id ?? locations.find((l) => l.is_primary)?.id ?? locations[0]?.id ?? null;
-  }
+  const viewableLocations = useMemo(() => {
+    if (!profile?.active) return [];
+    if (isAdmin) return locations;
+    if (!profile.location_id) return [];
+    const ids = new Set(descendantIds(profile.location_id, locations));
+    return locations.filter((l) => ids.has(l.id));
+  }, [profile, isAdmin, locations]);
+
+  const locationId: string | null =
+    viewableLocations.find((l) => l.id === chosenLocationId)?.id ??
+    (isAdmin
+      ? (locations.find((l) => l.is_primary)?.id ?? locations[0]?.id)
+      : viewableLocations.find((l) => l.id === profile?.location_id)?.id) ??
+    viewableLocations[0]?.id ??
+    null;
 
   const setLocationId = useCallback((id: string) => {
-    localStorage.setItem(ADMIN_LOCATION_KEY, id);
-    setAdminLocationId(id);
+    localStorage.setItem(LOCATION_KEY, id);
+    setChosenLocationId(id);
   }, []);
+
+  const canManageLocation = useCallback(
+    (id: string | null | undefined) =>
+      Boolean(id) && (isAdmin || (canManage && viewableLocations.some((l) => l.id === id))),
+    [isAdmin, canManage, viewableLocations],
+  );
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
@@ -111,6 +130,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       locationId,
       setLocationId,
       locations,
+      viewableLocations,
+      canManageLocation,
       units,
       vendors,
       tags,
@@ -120,7 +141,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       recovering,
       setRecovering,
     }),
-    [session, profile, loading, isAdmin, canManage, locationId, setLocationId, locations, units, vendors, tags,
+    [session, profile, loading, isAdmin, canManage, locationId, setLocationId, locations, viewableLocations,
+      canManageLocation, units, vendors, tags,
       reloadLookups, reloadProfile, signOut, recovering],
   );
 
@@ -136,4 +158,10 @@ export function useApp(): AppState {
 export function useLocationName(id: string | null | undefined): string {
   const { locations } = useApp();
   return locations.find((l) => l.id === id)?.name ?? "—";
+}
+
+/** Full path, e.g. "South East Coastal Region › Dunn, NC". */
+export function useLocationPath(id: string | null | undefined): string {
+  const { locations } = useApp();
+  return locationPath(id, locations) || "—";
 }

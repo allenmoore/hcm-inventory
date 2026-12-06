@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Alert } from "../components/Alert";
 import { PasswordField } from "../components/PasswordField";
-import { useApp, useLocationName } from "../lib/auth";
+import { useApp, useLocationPath } from "../lib/auth";
 import { isStrongPassword } from "../lib/password";
 import { supabase } from "../lib/supabase";
 import { ROLE_LABELS } from "../lib/types";
 
 export function Account() {
   const { profile } = useApp();
-  const locationName = useLocationName(profile?.location_id);
+  const locationName = useLocationPath(profile?.location_id);
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -47,7 +47,7 @@ export function Account() {
           <div><label>Name</label>{profile.full_name || "—"}</div>
           <div><label>Email</label>{profile.email}</div>
           <div><label>Role</label>{ROLE_LABELS[profile.role]}</div>
-          <div><label>Location</label>{profile.role === "admin" ? "All locations" : locationName}</div>
+          <div><label>Location</label>{profile.role === "admin" ? "All locations" : `${locationName} (and any locations under it)`}</div>
           <p className="muted">Contact an administrator to change your name, role or location.</p>
         </div>
         <form className="card stack" onSubmit={submit}>

@@ -10,6 +10,7 @@ Inventory control for Hope Center Ministries: a phone-friendly web app on Netlif
   - **Location manager**: add, edit, transfer and delete items at their location; add vendors and tags.
   - **Staff**: view their location's inventory and remove quantities.
 - **Location-scoped access.** Users only see their own location's inventory. This is enforced in the database (row-level security), not just in the app.
+- **Location hierarchy**: a location can sit under another (for example, a region with centers under it), to any depth. Anyone assigned to a location can see, and managers can manage, that location and everything under it. Inventory and history can include sub-locations, and reports can roll them up with a subtotal per location.
 - **Locations**: one primary storage location, plus others. Inventory transfers from one location to another; at the destination it's added to a matching item (same barcode, or same name and unit) or creates a new one.
 - **Items** have a quantity, a unit type, a value per item and a total value, weight, storage code (dry, cooler, freezer), a "received from" vendor, tags, notes, a photo taken with the phone camera, and a barcode scanned with the phone camera.
 - **Remove quantity** from any item, with an optional reason.

@@ -1,10 +1,11 @@
 import { useApp } from "../lib/auth";
+import { locationPath } from "../lib/locations";
 import { formatDate, formatQty } from "../lib/format";
 import { MOVEMENT_LABELS, type Movement } from "../lib/types";
 
 export function MovementTable({ movements, showItem = true, people = {} }: { movements: Movement[]; showItem?: boolean; people?: Record<string, string> }) {
   const { locations } = useApp();
-  const loc = (id: string | null) => (id ? locations.find((l) => l.id === id)?.name ?? "Another location" : "");
+  const loc = (id: string | null) => (id ? locationPath(id, locations) || "Another location" : "");
 
   if (movements.length === 0) return <p className="muted">No activity yet.</p>;
 

@@ -2,9 +2,10 @@ import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { BRAND } from "../brand";
 import { useApp } from "../lib/auth";
+import { locationTree, treeLabel } from "../lib/locations";
 
 export function Layout() {
-  const { profile, isAdmin, canManage, locations, locationId, setLocationId, signOut } = useApp();
+  const { profile, isAdmin, canManage, viewableLocations, locationId, setLocationId, signOut } = useApp();
   const [open, setOpen] = useState(false);
   const routerLocation = useLocation();
   const [lastPath, setLastPath] = useState(routerLocation.pathname);
@@ -13,7 +14,7 @@ export function Layout() {
     setOpen(false);
   }
 
-  const myLocation = locations.find((l) => l.id === locationId);
+  const myLocation = viewableLocations.find((l) => l.id === locationId);
 
   return (
     <>
@@ -23,16 +24,16 @@ export function Layout() {
             <img src={BRAND.logo.reversed} alt={BRAND.name} className="logo" />
           </NavLink>
           <div className="spacer" />
-          {isAdmin ? (
+          {viewableLocations.length > 1 ? (
             <select
               value={locationId ?? ""}
               onChange={(e) => setLocationId(e.target.value)}
               aria-label="Location"
             >
-              {locations.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                  {l.is_primary ? " (primary)" : ""}
+              {locationTree(viewableLocations).map((row) => (
+                <option key={row.location.id} value={row.location.id}>
+                  {treeLabel(row)}
+                  {row.location.is_primary ? " (primary)" : ""}
                 </option>
               ))}
             </select>

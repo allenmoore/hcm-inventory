@@ -4,14 +4,19 @@ import { Alert } from "../components/Alert";
 import { ItemImage } from "../components/ItemImage";
 import { RemoveQuantityDialog } from "../components/ItemDialogs";
 import { StorageBadge } from "../components/StorageBadge";
-import { useApp, useLocationName } from "../lib/auth";
+import { useApp, useLocationPath } from "../lib/auth";
+import { descendantIds, hasChildren, locationPath } from "../lib/locations";
 import { formatMoney, formatQty } from "../lib/format";
 import { errorMessage, supabase } from "../lib/supabase";
 import { ITEM_SELECT, STORAGE_LABELS, type Item, type StorageCode } from "../lib/types";
 
 export function Inventory() {
-  const { locationId, canManage, units, tags } = useApp();
-  const locationName = useLocationName(locationId);
+  const { locationId, canManage, units, tags, viewableLocations } = useApp();
+  const locationName = useLocationPath(locationId);
+  const hasSubs = locationId ? hasChildren(locationId, viewableLocations) : false;
+  const [includeSubs, setIncludeSubs] = useState(true);
+  const showSubs = hasSubs && includeSubs;
+  const scopeKey = locationId ? (showSubs ? descendantIds(locationId, viewableLocations) : [locationId]).join(",") : "";
   const navigate = useNavigate();
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,13 +28,13 @@ export function Inventory() {
   const [removing, setRemoving] = useState<Item | null>(null);
 
   const load = useCallback(async () => {
-    if (!locationId) return;
+    if (!scopeKey) return;
     setLoading(true);
-    const { data, error } = await supabase.from("items").select(ITEM_SELECT).eq("location_id", locationId).order("name");
+    const { data, error } = await supabase.from("items").select(ITEM_SELECT).in("location_id", scopeKey.split(",")).order("name");
     setLoading(false);
     if (error) return setError(errorMessage(error));
     setItems((data as Item[]) ?? []);
-  }, [locationId]);
+  }, [scopeKey]);
 
   useEffect(() => {
     load();
@@ -101,6 +106,11 @@ export function Inventory() {
         <label className="row" style={{ marginTop: 12, fontWeight: "normal", color: "var(--gray)" }}>
           <input type="checkbox" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} /> Hide items with zero on hand
         </label>
+        {hasSubs && (
+          <label className="row" style={{ marginTop: 8, fontWeight: "normal", color: "var(--gray)" }}>
+            <input type="checkbox" checked={includeSubs} onChange={(e) => setIncludeSubs(e.target.checked)} /> Include locations under {viewableLocations.find((l) => l.id === locationId)?.name}
+          </label>
+        )}
       </div>
 
       {loading ? (
@@ -130,6 +140,7 @@ export function Inventory() {
                   <td><ItemImage path={i.image_path} /></td>
                   <td>
                     <strong style={{ color: "#000" }}>{i.name}</strong>
+                    {showSubs && <div className="muted">At {locationPath(i.location_id, viewableLocations)}</div>}
                     {i.barcode && <div className="muted">{i.barcode}</div>}
                     {!!i.item_tags?.length && (
                       <div className="tag-list">{i.item_tags.map((t) => <span key={t.tag.id} className="badge">{t.tag.name}</span>)}</div>
