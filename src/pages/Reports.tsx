@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert } from "../components/Alert";
 import { useApp } from "../lib/auth";
+import { downloadCsv, inventoryCsv } from "../lib/csv";
 import { formatMoney } from "../lib/format";
 import { descendantIds, hasChildren, locationPath, locationTree, treeLabel } from "../lib/locations";
 import { errorMessage, supabase } from "../lib/supabase";
@@ -37,6 +38,22 @@ export function Reports() {
   const reportItems = includeEmpty ? items : items.filter((i) => Number(i.quantity) > 0);
   const location = viewableLocations.find((l) => l.id === selected);
 
+  const fileBase = location
+    ? `HCM-inventory-${location.name.replace(/[^a-z0-9]+/gi, "-")}-${new Date().toISOString().slice(0, 10)}`
+    : "";
+
+  const exportCsv = () => {
+    if (!location) return;
+    setError(null);
+    // Same order as the PDF: locations in tree order, then the PDF's item order within each
+    const order = new Map(options.map((r, i) => [r.location.id, i]));
+    const rows = [...reportItems].sort((a, b) => (order.get(a.location_id) ?? 0) - (order.get(b.location_id) ?? 0));
+    downloadCsv(
+      inventoryCsv({ items: rows, units, locationLabel: (id) => locationPath(id, viewableLocations) }),
+      `${fileBase}.csv`,
+    );
+  };
+
   const make = async (mode: "download" | "print") => {
     if (!location) return;
     setBusy(true);
@@ -64,7 +81,7 @@ export function Reports() {
         units,
         preparedBy: profile?.full_name || profile?.email || "",
       });
-      const fileName = `HCM-inventory-${location.name.replace(/[^a-z0-9]+/gi, "-")}-${new Date().toISOString().slice(0, 10)}.pdf`;
+      const fileName = `${fileBase}.pdf`;
       if (mode === "download") {
         doc.save(fileName);
       } else {
@@ -84,7 +101,7 @@ export function Reports() {
       <Alert>{error}</Alert>
       <div className="card stack">
         <h2>Location inventory report</h2>
-        <p>A PDF of every item at a location, with quantities, values and the Hope Center Ministries logo.</p>
+        <p>Every item at a location, with quantities and values: as a PDF with the Hope Center Ministries logo, or as a CSV file for Excel or Google Sheets.</p>
         <div className="field" style={{ maxWidth: 420 }}>
           <label htmlFor="r-loc">Location</label>
           <select id="r-loc" value={selected} onChange={(e) => setSelected(e.target.value)} disabled={options.length < 2}>
@@ -106,6 +123,7 @@ export function Reports() {
         <div className="row">
           <button onClick={() => make("download")} disabled={busy || !location}>Download PDF</button>
           <button className="btn-secondary" onClick={() => make("print")} disabled={busy || !location}>Print report</button>
+          <button className="btn-secondary" onClick={exportCsv} disabled={busy || !location || reportItems.length === 0}>Export CSV</button>
         </div>
       </div>
     </>

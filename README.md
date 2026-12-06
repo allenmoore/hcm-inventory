@@ -15,7 +15,7 @@ Inventory control for Hope Center Ministries: a phone-friendly web app on Netlif
 - **Items** have a quantity, a unit type, a value per item and a total value, weight, storage code (dry, cooler, freezer), a "received from" vendor, tags, notes, a photo taken with the phone camera, and a barcode scanned with the phone camera.
 - **Remove quantity** from any item, with an optional reason.
 - **History**: every receipt, removal, transfer and edit is logged.
-- **Reports**: a PDF inventory report for a location, with the Hope Center Ministries logo.
+- **Reports**: a PDF inventory report for a location, with the Hope Center Ministries logo, and a CSV export of the same inventory for Excel or Google Sheets.
 
 ## Stack
 

@@ -64,10 +64,11 @@ a:hover { text-decoration: none; }
 .app-header .logo { height: 36px; display: block; }
 .app-header .spacer { flex: 1; }
 .app-header select {
+  width: auto;
   background: var(--navy-dark);
   color: var(--white);
   border: 1px solid rgba(255, 255, 255, 0.35);
-  max-width: 220px;
+  max-width: 320px;
 }
 .menu-btn {
   display: none;
