@@ -86,6 +86,52 @@ a:hover { text-decoration: none; }
   border: 1px solid rgba(255, 255, 255, 0.35);
   max-width: 320px;
 }
+/* Profile menu (right of the location switcher) */
+.profile-menu { position: relative; }
+.profile-btn {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--navy);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+}
+.profile-btn:hover, .profile-btn[aria-expanded="true"] { background: #e8edf0; border-color: var(--white); }
+.profile-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  min-width: 240px;
+  max-width: calc(100vw - 24px);
+  background: var(--white);
+  color: var(--gray);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  padding: 6px 0;
+}
+.profile-who { padding: 10px 16px 12px; border-bottom: 1px solid var(--border); margin-bottom: 6px; line-height: 1.35; }
+.profile-who strong { color: #000; display: block; overflow-wrap: anywhere; }
+.profile-who .muted { overflow-wrap: anywhere; }
+.profile-item {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  padding: 10px 16px;
+  min-height: 44px;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--navy);
+  font-family: var(--font-sub);
+  font-weight: 600;
+  text-decoration: none;
+}
+.profile-item:hover, .profile-item:focus-visible { background: var(--surface); outline: none; }
+
 .menu-btn {
   display: none;
   background: none;
@@ -269,8 +315,11 @@ tfoot td { font-weight: 700; color: var(--navy); background: var(--surface); }
   .app-header .logo { height: 28px; }
   .preview-bar { padding: 6px 14px; font-size: 0.8rem; }
   .preview-bar .btn-sm { min-height: 30px; padding: 4px 8px; font-size: 0.8rem; }
-  .app-header select { max-width: 150px; font-size: 0.85rem; padding: 6px 8px; min-height: 36px; }
-  .menu-btn { display: inline-flex; min-height: 36px; }
+  .app-header select { min-width: 0; flex: 0 1 auto; max-width: 150px; font-size: 0.85rem; padding: 6px 8px; min-height: 36px; }
+  .menu-btn { display: inline-flex; min-height: 36px; width: 36px; height: 36px; padding: 0; flex-shrink: 0; }
+  .profile-menu { flex-shrink: 0; }
+  .app-header .logo { flex-shrink: 0; }
+  .profile-btn { width: 36px; height: 36px; min-height: 36px; }
   .nav { display: none; }
   .nav.open { display: block; }
   .nav ul { flex-direction: column; padding: 0; }

@@ -3,9 +3,10 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { BRAND } from "../brand";
 import { useApp, useRoleSummary } from "../lib/auth";
 import { locationTree, treeLabel } from "../lib/locations";
+import { ProfileMenu } from "./ProfileMenu";
 
 export function Layout() {
-  const { profile, isAdmin, canManage, viewableLocations, locationId, setLocationId, signOut, viewingAs, stopViewAs } = useApp();
+  const { isAdmin, canManage, viewableLocations, locationId, setLocationId, viewingAs, stopViewAs } = useApp();
   const navigate = useNavigate();
   const previewSummary = useRoleSummary(viewingAs);
   const [open, setOpen] = useState(false);
@@ -59,8 +60,11 @@ export function Layout() {
           ) : (
             <span className="hide-mobile">{myLocation?.name}</span>
           )}
-          <button className="menu-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="main-nav">
-            Menu
+          <ProfileMenu />
+          <button className="menu-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="main-nav" aria-label="Menu">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+              <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
           </button>
         </div>
         <nav className={`nav ${open ? "open" : ""}`} id="main-nav">
@@ -73,8 +77,6 @@ export function Layout() {
             {canManage && <li><NavLink to="/vendors">Vendors & tags</NavLink></li>}
             {isAdmin && <li><NavLink to="/locations">Locations</NavLink></li>}
             {isAdmin && <li><NavLink to="/users">Users</NavLink></li>}
-            <li><NavLink to="/account">{profile?.full_name || "My account"}</NavLink></li>
-            <li><a href="#" onClick={(e) => { e.preventDefault(); signOut(); }}>Sign out</a></li>
           </ul>
         </nav>
       </header>
