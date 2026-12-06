@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { BRAND } from "../brand";
 import { useApp, useRoleSummary } from "../lib/auth";
 import { locationTree, treeLabel } from "../lib/locations";
+import { ManageMenu, type ManageLink } from "./ManageMenu";
 import { ProfileMenu } from "./ProfileMenu";
 
 export function Layout() {
@@ -18,6 +19,12 @@ export function Layout() {
   }
 
   const myLocation = viewableLocations.find((l) => l.id === locationId);
+
+  // Setup pages, grouped under "Manage"
+  const manageLinks: ManageLink[] = [
+    ...(canManage ? [{ to: "/vendors", label: "Vendors & tags" }] : []),
+    ...(isAdmin ? [{ to: "/locations", label: "Locations" }, { to: "/users", label: "Users" }] : []),
+  ];
 
   return (
     <>
@@ -72,11 +79,9 @@ export function Layout() {
             <li><NavLink to="/" end>Inventory</NavLink></li>
             <li><NavLink to="/scan">Scan</NavLink></li>
             {canManage && <li><NavLink to="/items/new">Add item</NavLink></li>}
-            <li><NavLink to="/reports">Reports</NavLink></li>
             <li><NavLink to="/history">History</NavLink></li>
-            {canManage && <li><NavLink to="/vendors">Vendors & tags</NavLink></li>}
-            {isAdmin && <li><NavLink to="/locations">Locations</NavLink></li>}
-            {isAdmin && <li><NavLink to="/users">Users</NavLink></li>}
+            <li><NavLink to="/reports">Reports</NavLink></li>
+            <ManageMenu links={manageLinks} />
           </ul>
         </nav>
       </header>
