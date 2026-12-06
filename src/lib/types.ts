@@ -30,6 +30,8 @@ export interface Unit {
 export interface Vendor {
   id: string;
   name: string;
+  /** null = shared with every location (admins manage these) */
+  location_id: string | null;
   contact_name: string | null;
   phone: string | null;
   email: string | null;
@@ -86,8 +88,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 /** What each role can do, in plain words (shown on the Users page). */
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   admin: "Everything, at every location: inventory, locations, vendors, tags and users. Not tied to a location.",
-  region_manager: "Add, edit, transfer and delete inventory at their location and every location under it. Can't change users.",
-  location_manager: "Add, edit, transfer and delete inventory at their own location only. Can't change users.",
+  region_manager: "Add, edit, transfer and delete inventory, and manage vendors, at their location and every location under it. Can't change users.",
+  location_manager: "Add, edit, transfer and delete inventory at their own location only. Manage vendors at their location and every location under it. Can't change users.",
   staff: "View inventory at their location and every location under it, and remove quantities.",
 };
 

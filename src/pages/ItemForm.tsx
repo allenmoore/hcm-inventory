@@ -44,7 +44,7 @@ export function ItemForm() {
   const editing = Boolean(id);
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { locationId, viewableLocations, canManageLocation, units, vendors, tags, reloadLookups } = useApp();
+  const { locationId, viewableLocations, canManageLocation, units, vendors, vendorsFor, tags, reloadLookups } = useApp();
 
   const [form, setForm] = useState<FormState>(() => empty(locationId ?? "", params.get("barcode") ?? ""));
   const [tagIds, setTagIds] = useState<string[]>([]);
@@ -183,6 +183,10 @@ export function ItemForm() {
   if (loading) return <p>Loading…</p>;
 
   const allowedLocations = locationTree(viewableLocations.filter((l) => canManageLocation(l.id)));
+  // Shared vendors plus those at this item's location or above it; keep the current choice even if it's elsewhere
+  const vendorChoices = vendorsFor(form.location_id);
+  const current = vendors.find((v) => v.id === form.vendor_id);
+  if (current && !vendorChoices.includes(current)) vendorChoices.push(current);
 
   return (
     <>
@@ -258,7 +262,7 @@ export function ItemForm() {
               <div className="input-group">
                 <select id="vendor" value={form.vendor_id} onChange={(e) => set("vendor_id", e.target.value)}>
                   <option value="">—</option>
-                  {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                  {vendorChoices.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
                 </select>
                 <button type="button" className="btn-secondary" onClick={() => setAddingVendor(true)}>Add vendor</button>
               </div>
@@ -340,6 +344,7 @@ export function ItemForm() {
 
       {addingVendor && (
         <VendorDialog
+          defaultLocationId={form.location_id}
           onClose={() => setAddingVendor(false)}
           onCreated={async (v) => {
             await reloadLookups();
@@ -365,7 +370,21 @@ export function ItemForm() {
   );
 }
 
-export function VendorDialog({ onClose, onCreated, vendor }: { onClose: () => void; onCreated: (v: Vendor) => void; vendor?: Vendor }) {
+export function VendorDialog({
+  onClose,
+  onCreated,
+  vendor,
+  defaultLocationId,
+}: {
+  onClose: () => void;
+  onCreated: (v: Vendor) => void;
+  vendor?: Vendor;
+  defaultLocationId?: string | null;
+}) {
+  const { isAdmin, vendorLocations } = useApp();
+  const allowed = locationTree(vendorLocations);
+  const fallback = allowed.find((r) => r.location.id === defaultLocationId)?.location.id ?? (isAdmin ? "" : (allowed[0]?.location.id ?? ""));
+  const [locationId, setLocationId] = useState(vendor ? (vendor.location_id ?? "") : fallback);
   const [name, setName] = useState(vendor?.name ?? "");
   const [contact, setContact] = useState(vendor?.contact_name ?? "");
   const [phone, setPhone] = useState(vendor?.phone ?? "");
@@ -378,9 +397,11 @@ export function VendorDialog({ onClose, onCreated, vendor }: { onClose: () => vo
     e.preventDefault();
     e.stopPropagation();
     if (!name.trim()) return setError("Enter a vendor name.");
+    if (!isAdmin && !locationId) return setError("Choose the location this vendor is for.");
     setBusy(true);
     const record = {
       name: name.trim(),
+      location_id: locationId || null,
       contact_name: contact.trim() || null,
       phone: phone.trim() || null,
       email: email.trim() || null,
@@ -400,6 +421,16 @@ export function VendorDialog({ onClose, onCreated, vendor }: { onClose: () => vo
       <form className="stack" onSubmit={submit}>
         <Alert>{error}</Alert>
         <div className="field"><label htmlFor="v-name">Vendor name</label><input id="v-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus required /></div>
+        <div className="field">
+          <label htmlFor="v-location">Location</label>
+          <select id="v-location" value={locationId} onChange={(e) => setLocationId(e.target.value)} required={!isAdmin}>
+            {isAdmin ? <option value="">All locations (shared)</option> : !locationId && <option value="">Choose a location</option>}
+            {allowed.map((r) => <option key={r.location.id} value={r.location.id}>{treeLabel(r)}</option>)}
+          </select>
+          <div className="hint">
+            {locationId ? "Offered for items at this location and every location under it." : "Offered for items at every location."}
+          </div>
+        </div>
         <div className="field"><label htmlFor="v-contact">Contact name <span className="hint">(optional)</span></label><input id="v-contact" value={contact} onChange={(e) => setContact(e.target.value)} /></div>
         <div className="grid grid-2">
           <div className="field"><label htmlFor="v-phone">Phone</label><input id="v-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>

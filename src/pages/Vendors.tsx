@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { Alert } from "../components/Alert";
 import { useApp } from "../lib/auth";
+import { locationPath } from "../lib/locations";
 import { errorMessage, supabase } from "../lib/supabase";
 import type { Vendor } from "../lib/types";
 import { VendorDialog } from "./ItemForm";
 
 export function Vendors() {
-  const { vendors, tags, isAdmin, reloadLookups } = useApp();
+  const { vendors, tags, isAdmin, reloadLookups, locations, locationId, canManageVendor, vendorLocations } = useApp();
+  const where = (v: Vendor) => (v.location_id ? locationPath(v.location_id, locations) || "Another location" : "All locations");
+  const sorted = [...vendors].sort((a, b) => where(a).localeCompare(where(b)) || a.name.localeCompare(b.name));
+  const anyActions = sorted.some(canManageVendor);
   const [editing, setEditing] = useState<Vendor | "new" | null>(null);
   const [newTag, setNewTag] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -38,28 +42,35 @@ export function Vendors() {
     <>
       <div className="page-head">
         <h1>Vendors & tags</h1>
-        <button onClick={() => setEditing("new")}>Add vendor</button>
+        {vendorLocations.length > 0 && <button onClick={() => setEditing("new")}>Add vendor</button>}
       </div>
       <Alert>{error}</Alert>
 
       <h2>Received from (vendors)</h2>
+      <p className="muted">
+        A vendor tied to a location is offered for items at that location and every location under it. Shared vendors
+        are offered everywhere{isAdmin ? "" : " and are managed by admins"}.
+      </p>
       <div className="table-wrap" style={{ marginBottom: 24 }}>
         <table>
-          <thead><tr><th>Name</th><th className="hide-mobile">Contact</th><th className="hide-mobile">Phone</th><th className="hide-mobile">Email</th>{isAdmin && <th aria-label="Actions"></th>}</tr></thead>
+          <thead><tr><th>Name</th><th>Location</th><th className="hide-mobile">Contact</th><th className="hide-mobile">Phone</th><th className="hide-mobile">Email</th>{anyActions && <th aria-label="Actions"></th>}</tr></thead>
           <tbody>
-            {vendors.length === 0 && <tr><td colSpan={5} className="muted">No vendors yet.</td></tr>}
-            {vendors.map((v) => (
+            {sorted.length === 0 && <tr><td colSpan={6} className="muted">No vendors yet.</td></tr>}
+            {sorted.map((v) => (
               <tr key={v.id}>
                 <td><strong style={{ color: "#000" }}>{v.name}</strong>{v.notes && <div className="muted">{v.notes}</div>}</td>
+                <td>{v.location_id ? where(v) : <span className="badge">All locations</span>}</td>
                 <td className="hide-mobile">{v.contact_name}</td>
                 <td className="hide-mobile">{v.phone}</td>
                 <td className="hide-mobile">{v.email}</td>
-                {isAdmin && (
+                {anyActions && (
                   <td className="right">
-                    <div className="row" style={{ justifyContent: "flex-end" }}>
-                      <button className="btn-secondary btn-sm" onClick={() => setEditing(v)}>Edit</button>
-                      <button className="btn-secondary btn-sm" onClick={() => removeVendor(v)}>Delete</button>
-                    </div>
+                    {canManageVendor(v) && (
+                      <div className="row" style={{ justifyContent: "flex-end" }}>
+                        <button className="btn-secondary btn-sm" onClick={() => setEditing(v)}>Edit</button>
+                        <button className="btn-secondary btn-sm" onClick={() => removeVendor(v)}>Delete</button>
+                      </div>
+                    )}
                   </td>
                 )}
               </tr>
@@ -90,6 +101,7 @@ export function Vendors() {
       {editing && (
         <VendorDialog
           vendor={editing === "new" ? undefined : editing}
+          defaultLocationId={locationId}
           onClose={() => setEditing(null)}
           onCreated={() => {
             setEditing(null);

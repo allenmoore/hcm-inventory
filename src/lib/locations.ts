@@ -19,6 +19,18 @@ export function descendantIds(id: string, locations: Location[]): string[] {
   return out;
 }
 
+/** `id` plus every location above it, nearest first. */
+export function ancestorIds(id: string | null | undefined, locations: Location[]): string[] {
+  const byId = new Map(locations.map((l) => [l.id, l]));
+  const out: string[] = [];
+  let cur = id ?? null;
+  while (cur && !out.includes(cur)) {
+    out.push(cur);
+    cur = byId.get(cur)?.parent_id ?? null;
+  }
+  return out;
+}
+
 export function hasChildren(id: string, locations: Location[]): boolean {
   return locations.some((l) => l.parent_id === id);
 }

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { descendantIds, locationPath } from "./locations";
+import { ancestorIds, descendantIds, locationPath } from "./locations";
 import { setPreviewReadOnly, supabase } from "./supabase";
 import { MANAGER_ROLES, ROLE_LABELS, type Location, type Profile, type Tag, type Unit, type Vendor } from "./types";
 
@@ -26,7 +26,13 @@ interface AppState {
   viewableLocations: Location[];
   canManageLocation: (id: string | null | undefined) => boolean;
   units: Unit[];
+  /** Vendors this user can see: shared ones, ones in their part of the hierarchy, and ones above their location. */
   vendors: Vendor[];
+  /** Vendors to offer in "Received from" for an item at this location: shared ones plus that location's and its parents'. */
+  vendorsFor: (locationId: string | null | undefined) => Vendor[];
+  /** Locations where this user can add, edit and delete vendors (admins: all). */
+  vendorLocations: Location[];
+  canManageVendor: (v: Vendor) => boolean;
   tags: Tag[];
   reloadLookups: () => Promise<void>;
   reloadProfile: () => Promise<void>;
@@ -162,6 +168,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [isAdmin, canManage, viewableLocations],
   );
 
+  // Vendors: managers look after vendors at their location and every location under it
+  const vendorLocations = useMemo(() => {
+    if (isAdmin) return locations;
+    if (!canManage || !profile?.location_id) return [];
+    const ids = new Set(descendantIds(profile.location_id, locations));
+    return locations.filter((l) => ids.has(l.id));
+  }, [isAdmin, canManage, profile, locations]);
+
+  const canManageVendor = useCallback(
+    (v: Vendor) => isAdmin || (v.location_id !== null && vendorLocations.some((l) => l.id === v.location_id)),
+    [isAdmin, vendorLocations],
+  );
+
+  // The database already limits what each user gets back; this repeats the rule so an admin's
+  // "View as" preview shows the same list. Vendors at locations we don't know about came from the
+  // database, so they're allowed.
+  const visibleVendors = useMemo(() => {
+    if (isAdmin) return vendors;
+    const known = new Set(locations.map((l) => l.id));
+    const mine = new Set(viewableLocations.map((l) => l.id));
+    const above = new Set(ancestorIds(profile?.location_id, locations));
+    return vendors.filter(
+      (v) =>
+        !v.location_id ||
+        !known.has(v.location_id) ||
+        mine.has(v.location_id) ||
+        above.has(v.location_id) ||
+        canManageVendor(v),
+    );
+  }, [isAdmin, vendors, locations, viewableLocations, profile, canManageVendor]);
+
+  const vendorsFor = useCallback(
+    (locId: string | null | undefined) => {
+      const chain = new Set(ancestorIds(locId, locations));
+      return visibleVendors.filter((v) => !v.location_id || chain.has(v.location_id));
+    },
+    [visibleVendors, locations],
+  );
+
   const signOut = useCallback(async () => {
     stopViewAs();
     await supabase.auth.signOut();
@@ -184,7 +229,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       viewableLocations,
       canManageLocation,
       units,
-      vendors,
+      vendors: visibleVendors,
+      vendorsFor,
+      vendorLocations,
+      canManageVendor,
       tags,
       reloadLookups,
       reloadProfile,
@@ -194,7 +242,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }),
     [session, profile, realProfile, viewingAs, startViewAs, stopViewAs, loading, isAdmin, canManage, locationId,
       setLocationId, visibleLocations, viewableLocations,
-      canManageLocation, units, vendors, tags,
+      canManageLocation, units, visibleVendors, vendorsFor, vendorLocations, canManageVendor, tags,
       reloadLookups, reloadProfile, signOut, recovering],
   );
 

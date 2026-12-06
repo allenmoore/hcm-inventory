@@ -7,10 +7,11 @@ Inventory control for Hope Center Ministries: a phone-friendly web app on Netlif
 - **Sign in** with a unique email address and a strong password (12+ characters with upper and lower case, a number and a symbol). Admins create accounts; there is no public sign-up.
 - **Roles**
   - **Admin**: every location, plus users, locations, vendors and tags. Admins are never assigned to a location.
-  - **Region manager**: add, edit, transfer and delete items at their location (for example, a region) and every location under it; add vendors and tags. Can't change users.
-  - **Location manager**: add, edit, transfer and delete items at their own location only (not the locations under it); add vendors and tags. Can't change users.
+  - **Region manager**: add, edit, transfer and delete items at their location (for example, a region) and every location under it; manage vendors in their area and add tags. Can't change users.
+  - **Location manager**: add, edit, transfer and delete items at their own location only (not the locations under it); manage vendors at their location and every location under it, and add tags. Can't change users.
   - **Staff**: view inventory at their location and every location under it, and remove quantities.
 - **Location-scoped access.** Users only see the inventory their role allows. This is enforced in the database (row-level security), not just in the app.
+- **Vendors** ("received from") can be tied to a location, or shared with every location (admins only). A location's vendors are offered for items there and at every location under it. Region and location managers add, edit and delete vendors at their location and every location under it.
 - **Profiles**: everyone can update their own name and phone number under My account.
 - **View as** (admins): preview the app exactly as another user sees it. Nothing can be changed during a preview; the app refuses every write before it's sent.
 - **Location hierarchy**: a location can sit under another (for example, a region with centers under it), to any depth. Region managers and staff assigned to a location can see that location and everything under it (and region managers can manage it all); location managers work only at their own location. Inventory and history can include sub-locations, and reports can roll them up with a subtotal per location.
