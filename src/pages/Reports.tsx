@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert } from "../components/Alert";
+import { LabelDialog } from "../components/LabelDialog";
 import { useApp } from "../lib/auth";
 import { downloadCsv, inventoryCsv } from "../lib/csv";
 import { formatMoney } from "../lib/format";
@@ -16,6 +17,7 @@ export function Reports() {
   const [items, setItems] = useState<Item[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [labelsOpen, setLabelsOpen] = useState(false);
 
   const hasSubs = selected ? hasChildren(selected, viewableLocations) : false;
   const rollUp = hasSubs && includeSubs;
@@ -37,6 +39,7 @@ export function Reports() {
 
   const reportItems = includeEmpty ? items : items.filter((i) => Number(i.quantity) > 0);
   const location = viewableLocations.find((l) => l.id === selected);
+  const labelItems = reportItems.filter((i) => i.barcode);
 
   const fileBase = location
     ? `HCM-inventory-${location.name.replace(/[^a-z0-9]+/gi, "-")}-${new Date().toISOString().slice(0, 10)}`
@@ -126,6 +129,29 @@ export function Reports() {
           <button className="btn-secondary" onClick={exportCsv} disabled={busy || !location || reportItems.length === 0}>Export CSV</button>
         </div>
       </div>
+      <div className="card stack">
+        <h2>Barcode labels</h2>
+        <p>
+          One label for each item in this report that has a barcode
+          {labelItems.length < reportItems.length && (
+            <> ({reportItems.length - labelItems.length} without a barcode; open an item and choose <em>Create barcode</em> to give it one)</>
+          )}
+          .
+        </p>
+        <div className="row">
+          <button className="btn-secondary" onClick={() => setLabelsOpen(true)} disabled={!location || labelItems.length === 0}>
+            Print labels ({labelItems.length})
+          </button>
+        </div>
+      </div>
+      {labelsOpen && location && (
+        <LabelDialog
+          title={`Labels for ${location.name}`}
+          labels={labelItems.map((i) => ({ name: i.name, code: i.barcode! }))}
+          fileName={`${fileBase}-labels`}
+          onClose={() => setLabelsOpen(false)}
+        />
+      )}
     </>
   );
 }

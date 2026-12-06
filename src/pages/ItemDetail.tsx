@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Alert } from "../components/Alert";
 import { ItemImage } from "../components/ItemImage";
+import { LabelDialog } from "../components/LabelDialog";
 import { RemoveQuantityDialog, TransferDialog } from "../components/ItemDialogs";
 import { Modal } from "../components/Modal";
 import { MovementTable } from "../components/MovementTable";
@@ -19,7 +20,8 @@ export function ItemDetail() {
   const [movements, setMovements] = useState<Movement[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [dialog, setDialog] = useState<"remove" | "transfer" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"remove" | "transfer" | "delete" | "labels" | null>(null);
+  const [creatingCode, setCreatingCode] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const locationName = useLocationPath(item?.location_id);
 
@@ -47,6 +49,25 @@ export function ItemDetail() {
 
   const canDelete = canDeleteItemAt(item.location_id);
 
+  // Give an item without a barcode an internal HCM- code, then open the label dialog
+  const createBarcode = async () => {
+    setCreatingCode(true);
+    setError(null);
+    try {
+      const { data: code, error: e1 } = await supabase.rpc("next_internal_barcode");
+      if (e1) throw e1;
+      const { data, error: e2 } = await supabase.from("items").update({ barcode: code }).eq("id", item.id).is("barcode", null).select("id");
+      if (e2) throw e2;
+      if (!data?.length) throw new Error("This item already has a barcode, or you can't edit it.");
+      await load();
+      setDialog("labels");
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setCreatingCode(false);
+    }
+  };
+
   const del = async () => {
     setDeleting(true);
     // select() so a delete the database refused (no matching row for this user) is caught
@@ -66,6 +87,7 @@ export function ItemDetail() {
         <button className="btn-danger" disabled={Number(item.quantity) <= 0} onClick={() => setDialog("remove")}>Remove quantity</button>
         {canManageItem && <button className="btn-secondary" disabled={Number(item.quantity) <= 0} onClick={() => setDialog("transfer")}>Transfer</button>}
         {canManageItem && <Link className="btn btn-secondary" to={`/items/${item.id}/edit`}>Edit</Link>}
+        {item.barcode && <button className="btn-secondary" onClick={() => setDialog("labels")}>Print labels</button>}
         {canDelete && <button className="btn-secondary btn-danger-outline" onClick={() => setDialog("delete")}>Delete item</button>}
       </div>
       <Alert>{error}</Alert>
@@ -82,7 +104,18 @@ export function ItemDetail() {
           <dl className="grid grid-2" style={{ margin: 0 }}>
             <div><label>Location</label>{locationName}</div>
             <div><label>Storage</label><StorageBadge code={item.storage_code} /></div>
-            <div><label>Barcode</label>{item.barcode || "—"}</div>
+            <div>
+              <label>Barcode</label>
+              {item.barcode ? (
+                <span className="mono">{item.barcode}</span>
+              ) : canManageItem ? (
+                <button type="button" className="btn-sm btn-secondary" disabled={creatingCode} onClick={createBarcode}>
+                  {creatingCode ? "Creating…" : "Create barcode"}
+                </button>
+              ) : (
+                "—"
+              )}
+            </div>
             <div><label>Weight</label>{item.weight != null ? `${formatQty(item.weight)} ${item.weight_unit ?? ""}` : "—"}</div>
             <div><label>Received from</label>{item.vendor?.name || "—"}</div>
             <div>
@@ -103,6 +136,14 @@ export function ItemDetail() {
 
 
       {dialog === "remove" && <RemoveQuantityDialog item={item} onClose={() => setDialog(null)} onDone={() => { setDialog(null); load(); }} />}
+      {dialog === "labels" && item.barcode && (
+        <LabelDialog
+          title={`Print labels: ${item.name}`}
+          labels={[{ name: item.name, code: item.barcode }]}
+          fileName={`labels-${item.barcode}`}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog === "delete" && (
         <Modal title={`Delete ${item.name}?`} onClose={() => setDialog(null)}>
           <div className="stack">

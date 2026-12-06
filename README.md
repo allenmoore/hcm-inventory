@@ -8,7 +8,7 @@ Inventory control for Hope Center Ministries: a phone-friendly web app on Netlif
 - **Roles**
   - **Admin**: every location, plus users, locations, vendors and tags. Admins are never assigned to a location.
   - **Region manager**: add, edit, transfer and delete items at their location (for example, a region) and every location under it; manage vendors in their area and add tags. Can't change users.
-  - **Location manager**: add, edit and transfer items at their own location only (deleting items is for admins and region managers) (not the locations under it); manage vendors at their location and every location under it, and add tags. Can't change users.
+  - **Location manager**: add, edit and transfer items at their own location only, not the locations under it (deleting items is for admins and region managers); manage vendors at their location and every location under it, and add tags. Can't change users.
   - **Staff**: view inventory at their location and every location under it, and remove quantities.
 - **Location-scoped access.** Users only see the inventory their role allows. This is enforced in the database (row-level security), not just in the app.
 - **Vendors** ("received from") each belong to a location (required). A location's vendors are offered for items there and at every location under it. Region and location managers add, edit and delete vendors at their location and every location under it.
@@ -18,6 +18,8 @@ Inventory control for Hope Center Ministries: a phone-friendly web app on Netlif
 - **Location hierarchy**: a location can sit under another (for example, a region with centers under it), to any depth. Region managers and staff assigned to a location can see that location and everything under it (and region managers can manage it all); location managers work only at their own location. Inventory and history can include sub-locations, and reports can roll them up with a subtotal per location.
 - **Locations**: one primary storage location, plus others. Inventory transfers from one location to another; at the destination it's added to a matching item (same barcode, or same name and unit) or creates a new one.
 - **Items** have a quantity, a unit type, a value per item and a total value, weight, storage code (dry, cooler, freezer), a "received from" vendor, tags, notes, a photo taken with the phone camera, and a barcode scanned with the phone camera.
+- **Product lookup**: on Add item, a scanned store barcode (UPC/EAN) is looked up in [Open Food Facts](https://world.openfoodfacts.org), then Open Products Facts, Open Beauty Facts and Open Pet Food Facts. When the product is found, the name (with brand), weight and photo are filled in for review; value and vendor are always entered by hand. Answers are cached for 30 days (1 day for "not found"). Data © Open Food Facts contributors, ODbL; photos CC BY-SA.
+- **Internal barcodes and labels**: managers can give an item without a barcode an internal code (`HCM-000001`, `HCM-000002`, …) with **Generate** on the item form or **Create barcode** on the item page. **Print labels** on an item (or for a whole location under Reports) makes a PDF of Code 128 labels for an Avery 5160 sheet (30 per page, with "start at label" for partly used sheets) or a 2¼ × 1¼ in label printer. The Scan page reads these labels like any other barcode.
 - **Remove quantity** from any item, with a required reason: Consumed, Damaged, Expired or Inventory Count Adjustment.
 - **History**: every receipt, removal, transfer and edit is logged.
 - **Reports**: a PDF inventory report for a location, with the Hope Center Ministries logo, and a CSV export of the same inventory for Excel or Google Sheets.
@@ -25,9 +27,9 @@ Inventory control for Hope Center Ministries: a phone-friendly web app on Netlif
 ## Stack
 
 - React + TypeScript + Vite (`src/`)
-- Supabase: Postgres, Auth, Storage, an Edge Function (`supabase/`)
+- Supabase: Postgres, Auth, Storage, Edge Functions (`supabase/`)
 - Netlify hosting (`netlify.toml`)
-- Barcode scanning: `@zxing/browser`. PDF: `jspdf` + `jspdf-autotable`.
+- Barcode scanning: `@zxing/browser`. Barcode labels: `jsbarcode`. PDF: `jspdf` + `jspdf-autotable`.
 
 ## Local development
 
@@ -44,6 +46,7 @@ The camera needs HTTPS (or `localhost`). To test scanning on a phone, use the Ne
 - Project: `hcm-inventory` (ref `jjebfxncbefilmpcpjsh`, us-east-1)
 - `supabase/migrations/`: schema, row-level security policies, the `remove_quantity` and `transfer_item` functions, and the private `item-images` storage bucket
 - `supabase/functions/inventory-feed/`: the JSON feed (checks its own feed keys, so it's deployed without Supabase's sign-in check)
+- `supabase/functions/product-lookup/`: barcode lookup in Open Food Facts and its sister databases, with a cache table (`product_lookups`) only the function can read; also passes the product photo through so the app can attach it
 - `supabase/functions/admin-users/`: admin-only user creation, password resets and deactivation (uses the service role key, which never leaves Supabase)
 
 ### One-time dashboard settings

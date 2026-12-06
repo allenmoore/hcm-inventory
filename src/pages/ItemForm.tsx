@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Alert } from "../components/Alert";
 import { BarcodeScanner } from "../components/LazyBarcodeScanner";
@@ -8,6 +8,7 @@ import { useApp } from "../lib/auth";
 import { locationTree, treeLabel } from "../lib/locations";
 import { formatMoney } from "../lib/format";
 import { uploadItemImage } from "../lib/images";
+import { isRetailBarcode, lookupProduct, productPhoto, type ProductInfo } from "../lib/productLookup";
 import { errorMessage, supabase } from "../lib/supabase";
 import { ITEM_SELECT, STORAGE_LABELS, WEIGHT_UNITS, type Item, type StorageCode, type Vendor } from "../lib/types";
 
@@ -57,6 +58,71 @@ export function ItemForm() {
   const [addingVendor, setAddingVendor] = useState(false);
   const [newTag, setNewTag] = useState("");
   const [duplicate, setDuplicate] = useState<Item | null>(null);
+  const [lookup, setLookup] = useState<LookupState>({ status: "idle" });
+  const [generating, setGenerating] = useState(false);
+  const formRef = useRef(form);
+  formRef.current = form;
+  const photoRef = useRef<{ photo: File | null; imagePath: string | null }>({ photo, imagePath });
+  photoRef.current = { photo, imagePath };
+
+  const applyProduct = useCallback((p: ProductInfo) => {
+    setForm((f) => ({
+      ...f,
+      name: p.name,
+      ...(p.weight != null && p.weight_unit ? { weight: String(p.weight), weight_unit: p.weight_unit } : {}),
+    }));
+  }, []);
+
+  const fetchPhoto = useCallback(async (p: ProductInfo) => {
+    setLookup((l) => ({ ...l, photoBusy: true, photoError: undefined }));
+    try {
+      setPhoto(await productPhoto(p));
+      setLookup((l) => ({ ...l, photoBusy: false, photoUsed: true }));
+    } catch (e) {
+      setLookup((l) => ({ ...l, photoBusy: false, photoError: errorMessage(e) }));
+    }
+  }, []);
+
+  /** Look the barcode up in Open Food Facts. On a fresh form, fill in the details and photo right away. */
+  const runLookup = useCallback(
+    async (code: string, auto: boolean) => {
+      code = code.trim();
+      if (!isRetailBarcode(code)) {
+        if (!auto) setLookup({ status: "error", code, message: "Product lookup works with store barcodes (8 to 14 digits)." });
+        return;
+      }
+      setLookup({ status: "loading", code });
+      try {
+        const product = await lookupProduct(code);
+        if (formRef.current.barcode.trim() !== code) return; // barcode changed while we waited
+        if (!product) return setLookup({ status: "none", code });
+        const fresh = !formRef.current.name.trim();
+        if (fresh) applyProduct(product);
+        setLookup({ status: "found", code, product, applied: fresh });
+        const { photo, imagePath } = photoRef.current;
+        if (fresh && product.has_image && !photo && !imagePath) fetchPhoto(product);
+      } catch (e) {
+        setLookup({ status: "error", code, message: errorMessage(e) });
+      }
+    },
+    [applyProduct, fetchPhoto],
+  );
+
+  // A new item opened from Scan (?barcode=…) is looked up straight away
+  const initialBarcode = params.get("barcode");
+  useEffect(() => {
+    if (!editing && initialBarcode) runLookup(initialBarcode, true);
+  }, [editing, initialBarcode, runLookup]);
+
+  const generateBarcode = async () => {
+    setGenerating(true);
+    setError(null);
+    const { data, error } = await supabase.rpc("next_internal_barcode");
+    setGenerating(false);
+    if (error) return setError(errorMessage(error));
+    set("barcode", data as string);
+    setLookup({ status: "idle" });
+  };
 
   useEffect(() => {
     if (!id) return;
@@ -204,10 +270,39 @@ export function ItemForm() {
             </div>
             <div className="field">
               <label htmlFor="barcode">Barcode</label>
-              <div className="input-group">
-                <input id="barcode" inputMode="numeric" value={form.barcode} onChange={(e) => set("barcode", e.target.value)} />
+              <div className="input-group barcode-group">
+                <input
+                  id="barcode"
+                  value={form.barcode}
+                  onChange={(e) => {
+                    set("barcode", e.target.value);
+                    if (lookup.status !== "idle") setLookup({ status: "idle" });
+                  }}
+                />
                 <button type="button" className="btn-secondary" onClick={() => setScanning(true)}>Scan</button>
+                {form.barcode.trim() ? (
+                  isRetailBarcode(form.barcode) && (
+                    <button type="button" className="btn-secondary" disabled={lookup.status === "loading"} onClick={() => runLookup(form.barcode, false)}>
+                      Look up
+                    </button>
+                  )
+                ) : (
+                  <button type="button" className="btn-secondary" disabled={generating} onClick={generateBarcode} title="Create an HCM- barcode for an item that doesn't have one">
+                    {generating ? "…" : "Generate"}
+                  </button>
+                )}
               </div>
+              {!form.barcode.trim() && (
+                <span className="muted">No barcode? Generate one and print labels from the item page.</span>
+              )}
+              <LookupResult
+                state={lookup}
+                onApply={(p) => {
+                  applyProduct(p);
+                  setLookup((l) => ({ ...l, applied: true }));
+                }}
+                onPhoto={fetchPhoto}
+              />
             </div>
             {!editing && (
               <div className="field">
@@ -337,7 +432,9 @@ export function ItemForm() {
           onClose={() => setScanning(false)}
           onDetected={(code) => {
             set("barcode", code);
+            formRef.current = { ...formRef.current, barcode: code };
             setScanning(false);
+            runLookup(code, true);
           }}
         />
       )}
@@ -443,5 +540,69 @@ export function VendorDialog({
         </div>
       </form>
     </Modal>
+  );
+}
+
+type LookupState =
+  | { status: "idle" }
+  | { status: "loading"; code: string }
+  | { status: "none"; code: string }
+  | { status: "error"; code: string; message: string }
+  | {
+      status: "found";
+      code: string;
+      product: ProductInfo;
+      applied?: boolean;
+      photoBusy?: boolean;
+      photoUsed?: boolean;
+      photoError?: string;
+    };
+
+/** What Open Food Facts knows about the barcode, with buttons to use it. */
+function LookupResult({
+  state,
+  onApply,
+  onPhoto,
+}: {
+  state: LookupState;
+  onApply: (p: ProductInfo) => void;
+  onPhoto: (p: ProductInfo) => void;
+}) {
+  if (state.status === "idle") return null;
+  if (state.status === "loading") return <div className="lookup-card muted" role="status">Looking up {state.code}…</div>;
+  if (state.status === "none")
+    return <div className="lookup-card muted" role="status">No product found for {state.code}. Enter the details yourself.</div>;
+  if (state.status === "error") return <div className="lookup-card lookup-error" role="status">{state.message}</div>;
+
+  const p = state.product;
+  return (
+    <div className="lookup-card" role="status">
+      <div className="lookup-title">
+        <strong>{p.name}</strong>
+        {p.quantity_text && <span className="muted"> · {p.quantity_text.replace(/\s+[e℮]$/, "")}</span>}
+      </div>
+      {p.categories.length > 0 && <div className="muted">{p.categories.slice(0, 3).join(", ")}</div>}
+      <div className="row lookup-actions">
+        {state.applied ? (
+          <span className="lookup-done">✓ Details filled in</span>
+        ) : (
+          <button type="button" className="btn-sm" onClick={() => onApply(p)}>Use details</button>
+        )}
+        {p.has_image &&
+          (state.photoUsed ? (
+            <span className="lookup-done">✓ Photo added</span>
+          ) : (
+            <button type="button" className="btn-sm btn-secondary" disabled={state.photoBusy} onClick={() => onPhoto(p)}>
+              {state.photoBusy ? "Getting photo…" : "Use photo"}
+            </button>
+          ))}
+      </div>
+      {state.photoError && <div className="lookup-error">{state.photoError}</div>}
+      <div className="lookup-credit">
+        Product info from{" "}
+        <a href={p.url} target="_blank" rel="noreferrer">{p.source_name}</a> (ODbL). Check it before saving; value and vendor are
+        up to you.
+      </div>
+    </div>
   );
 }

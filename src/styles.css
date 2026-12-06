@@ -407,3 +407,26 @@ code { font-size: 0.85em; }
 @media print {
   .app-header, .nav, .no-print { display: none !important; }
 }
+
+/* Product lookup (Open Food Facts) on Add item */
+.lookup-card { margin-top: 8px; padding: 10px 12px; border: 1px solid #a6dcee; background: #f2fafd; border-radius: 8px; font-size: 0.95rem; }
+.lookup-card.muted { background: #f6f6f6; border-color: #e2e2e2; }
+.lookup-card .muted { font-size: 0.85rem; }
+.lookup-title strong { color: #000; }
+.lookup-actions { margin-top: 8px; gap: 8px; align-items: center; }
+.lookup-done { color: #1e7a3c; font-weight: 600; font-size: 0.9rem; }
+.lookup-error { color: #a32020; }
+.lookup-card.lookup-error { background: #fdf0f0; border-color: #f0b8b8; }
+.lookup-credit { margin-top: 8px; font-size: 0.78rem; color: var(--gray-light); }
+
+/* Barcode labels */
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.label-formats { border: 0; padding: 0; margin: 0; }
+.label-formats legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.radio-row { color: var(--gray); font-family: inherit; display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-weight: normal; cursor: pointer; }
+.radio-row input { margin-top: 3px; width: auto; min-height: 0; }
+@media (max-width: 520px) {
+  .barcode-group { flex-wrap: wrap; }
+  .barcode-group > input { flex-basis: 100%; }
+  .barcode-group > button { flex: 1; }
+}
