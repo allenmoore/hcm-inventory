@@ -85,7 +85,7 @@ export function Users() {
           <li key={r}><strong>{ROLE_LABELS[r]}:</strong> {ROLE_DESCRIPTIONS[r]}</li>
         ))}
       </ul>
-      <div className="table-wrap">
+      <div className="table-wrap stack-mobile">
         <table>
           <thead>
             <tr><th>User</th><th>Role</th><th>Location</th><th>Status</th><th aria-label="Actions"></th></tr>
@@ -93,17 +93,17 @@ export function Users() {
           <tbody>
             {users.map((u) => (
               <tr key={u.id} style={u.active ? undefined : { opacity: 0.6 }}>
-                <td>
+                <td className="stack-title">
                   <strong style={{ color: "#000" }}>{u.full_name || "—"}</strong>
                   <div className="muted">{u.email}</div>
                   {u.phone && <div className="muted"><a href={`tel:${u.phone}`}>{u.phone}</a></div>}
                 </td>
-                <td>
+                <td data-label="Role">
                   <select value={u.role} onChange={(e) => changeRole(u, e.target.value as Role)} aria-label={`Role for ${u.email}`} disabled={u.id === me?.id}>
                     {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
                 </td>
-                <td>
+                <td data-label="Location">
                   {u.role === "admin" ? (
                     <span className="muted">All locations</span>
                   ) : (
@@ -113,12 +113,12 @@ export function Users() {
                     </select>
                   )}
                 </td>
-                <td>{u.active ? "Active" : <span className="badge badge-red">Deactivated</span>}</td>
-                <td className="right">
+                <td data-label="Status">{u.active ? "Active" : <span className="badge badge-red">Deactivated</span>}</td>
+                <td className="right stack-actions">
                   <div className="row" style={{ justifyContent: "flex-end" }}>
                     {u.role !== "admin" && u.active && u.location_id && (
                       <button
-                        className="btn-secondary btn-sm icon-mobile"
+                        className="btn-secondary btn-sm"
                         title="See the app exactly as this user does. Nothing can be changed while you preview."
                         onClick={() => {
                           startViewAs(u);
@@ -129,10 +129,10 @@ export function Users() {
                         <span className="label">View as</span>
                       </button>
                     )}
-                    <button className="btn-secondary btn-sm icon-mobile" title="Edit user" onClick={() => setEditing(u)}><EditIcon /><span className="label">Edit</span></button>
-                    <button className="btn-secondary btn-sm icon-mobile" title="Set password" onClick={() => setResetting(u)}><PasswordIcon /><span className="label">Set password</span></button>
+                    <button className="btn-secondary btn-sm" title="Edit user" onClick={() => setEditing(u)}><EditIcon /><span className="label">Edit</span></button>
+                    <button className="btn-secondary btn-sm" title="Set password" onClick={() => setResetting(u)}><PasswordIcon /><span className="label">Set password</span></button>
                     {u.id !== me?.id && (
-                      <button className="btn-secondary btn-sm icon-mobile" title={u.active ? "Deactivate user" : "Reactivate user"} onClick={() => setActive(u, !u.active)}>{u.active ? <DeactivateIcon /> : <ReactivateIcon />}<span className="label">{u.active ? "Deactivate" : "Reactivate"}</span></button>
+                      <button className="btn-secondary btn-sm" title={u.active ? "Deactivate user" : "Reactivate user"} onClick={() => setActive(u, !u.active)}>{u.active ? <DeactivateIcon /> : <ReactivateIcon />}<span className="label">{u.active ? "Deactivate" : "Reactivate"}</span></button>
                     )}
                   </div>
                 </td>

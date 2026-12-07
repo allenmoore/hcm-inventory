@@ -461,3 +461,18 @@ svg.lucide { width: 18px; height: 18px; flex-shrink: 0; stroke-width: 2; }
 .icon-link { display: inline-flex; align-items: center; gap: 6px; }
 .tag-delete { margin-left: 4px; color: var(--red); display: inline-flex; vertical-align: middle; }
 .tag-delete svg.lucide { width: 14px; height: 14px; }
+
+/* Tables that become stacked cards on phones (Users) */
+@media (max-width: 640px) {
+  .stack-mobile { overflow-x: visible; background: none; border: none; }
+  .stack-mobile table, .stack-mobile tbody, .stack-mobile tr, .stack-mobile td { display: block; width: 100%; }
+  .stack-mobile thead { display: none; }
+  .stack-mobile tr { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 14px 12px; margin-bottom: 12px; }
+  .stack-mobile td { border: none; padding: 0; }
+  .stack-mobile td.stack-title { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+  .stack-mobile td[data-label] { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 10px; padding: 4px 0; }
+  .stack-mobile td[data-label]::before { content: attr(data-label); font-family: var(--font-sub); font-weight: 600; font-size: 0.85rem; color: var(--navy); }
+  .stack-mobile td[data-label] select { width: 100%; min-width: 0; }
+  .stack-mobile td.stack-actions { padding-top: 12px; margin-top: 8px; border-top: 1px solid var(--border); }
+  .stack-mobile td.stack-actions .row { justify-content: flex-start !important; }
+}
