@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Alert } from "../components/Alert";
 import { LabelDialog } from "../components/LabelDialog";
+import { addressLines, hasAddress } from "../lib/address";
 import { useApp } from "../lib/auth";
 import { downloadCsv, inventoryCsv } from "../lib/csv";
 import { formatMoney } from "../lib/format";
@@ -43,7 +44,7 @@ export function Reports() {
   const labelItems = reportItems.filter((i) => i.barcode);
   // Locations that will appear in the PDF without an address: the report's own, plus sections when rolled up
   const printedIds = rollUp ? [selected, ...new Set(reportItems.map((i) => i.location_id))] : [selected];
-  const missingAddress = viewableLocations.filter((l) => printedIds.includes(l.id) && !l.address?.trim());
+  const missingAddress = viewableLocations.filter((l) => printedIds.includes(l.id) && !hasAddress(l));
 
   const fileBase = location
     ? `HCM-inventory-${location.name.replace(/[^a-z0-9]+/gi, "-")}-${new Date().toISOString().slice(0, 10)}`
@@ -75,7 +76,7 @@ export function Reports() {
             .sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))
             .map((id) => ({
               title: locationPath(id, viewableLocations),
-              address: viewableLocations.find((l) => l.id === id)?.address,
+              address: addressLines(viewableLocations.find((l) => l.id === id) ?? {}),
               items: reportItems.filter((i) => i.location_id === id),
             }))
             .filter((g) => g.items.length > 0)
@@ -115,7 +116,7 @@ export function Reports() {
           <select id="r-loc" value={selected} onChange={(e) => setSelected(e.target.value)} disabled={options.length < 2}>
             {options.map((r) => <option key={r.location.id} value={r.location.id}>{treeLabel(r)}</option>)}
           </select>
-          {location?.address?.trim() && <div className="hint" style={{ whiteSpace: "pre-line" }}>{location.address}</div>}
+          {location && hasAddress(location) && <div className="hint" style={{ whiteSpace: "pre-line" }}>{addressLines(location).join("\n")}</div>}
         </div>
         {missingAddress.length > 0 && (
           <div className="alert alert-info">

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert } from "../components/Alert";
 import { Modal } from "../components/Modal";
+import { COUNTRIES, DEFAULT_COUNTRY, US_STATES, addressLines, isUsZip } from "../lib/address";
 import { useApp } from "../lib/auth";
 import { descendantIds, hasChildren, locationPath, locationTree, treeLabel } from "../lib/locations";
 import { errorMessage, supabase } from "../lib/supabase";
@@ -52,7 +53,7 @@ export function Locations() {
                   <strong style={{ color: "#000" }}>{l.name}</strong>
                   {l.is_primary && <span className="badge" style={{ marginLeft: 8 }}>Primary storage</span>}
                 </td>
-                <td className="hide-mobile" style={{ whiteSpace: "pre-line" }}>{l.address}</td>
+                <td className="hide-mobile" style={{ whiteSpace: "pre-line" }}>{addressLines(l).join("\n")}</td>
                 <td className="hide-mobile">
                   {hasChildren(l.id, locations) ? `${locations.filter((c) => c.parent_id === l.id).length} under it` : ""}
                 </td>
@@ -100,7 +101,16 @@ function LocationDialog({
 }) {
   const { locations } = useApp();
   const [name, setName] = useState(location?.name ?? "");
-  const [address, setAddress] = useState(location?.address ?? "");
+  const [addr, setAddr] = useState({
+    address_line1: location?.address_line1 ?? "",
+    address_line2: location?.address_line2 ?? "",
+    city: location?.city ?? "",
+    state: location?.state ?? "",
+    postal_code: location?.postal_code ?? "",
+    country: location?.country ?? DEFAULT_COUNTRY,
+  });
+  const setA = (k: keyof typeof addr, v: string) => setAddr((a) => ({ ...a, [k]: v }));
+  const isUS = addr.country === DEFAULT_COUNTRY;
   const [parentId, setParentId] = useState(defaultParentId ?? "");
   const [primary, setPrimary] = useState(location?.is_primary ?? isFirst);
   const [error, setError] = useState<string | null>(null);
@@ -112,15 +122,29 @@ function LocationDialog({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true);
     setError(null);
+    const t = (s: string) => s.trim() || null;
+    const anyAddress = [addr.address_line2, addr.city, addr.state, addr.postal_code].some((v) => v.trim());
+    if (anyAddress && !addr.address_line1.trim()) return setError("Enter address line 1, or clear the other address fields.");
+    if (isUS && addr.postal_code.trim() && !isUsZip(addr.postal_code)) return setError("Enter a 5-digit ZIP code (or ZIP+4, like 28334-1234).");
+    setBusy(true);
     try {
       // Only one primary location: clear the old one first
       if (primary && !location?.is_primary) {
         const { error } = await supabase.from("locations").update({ is_primary: false }).eq("is_primary", true);
         if (error) throw error;
       }
-      const record = { name: name.trim(), address: address.trim() || null, is_primary: primary, parent_id: parentId || null };
+      const record = {
+        name: name.trim(),
+        address_line1: t(addr.address_line1),
+        address_line2: t(addr.address_line2),
+        city: t(addr.city),
+        state: t(addr.state),
+        postal_code: t(addr.postal_code),
+        country: addr.country,
+        is_primary: primary,
+        parent_id: parentId || null,
+      };
       const { error } = location
         ? await supabase.from("locations").update(record).eq("id", location.id)
         : await supabase.from("locations").insert(record);
@@ -146,10 +170,53 @@ function LocationDialog({
           </select>
           {parentId && <div className="hint">{locationPath(parentId, locations)} › {name || "this location"}</div>}
         </div>
-        <div className="field">
-          <label htmlFor="l-addr">Address <span className="hint">(printed on inventory reports)</span></label>
-          <textarea id="l-addr" rows={3} placeholder={"Street\nCity, State ZIP"} value={address} onChange={(e) => setAddress(e.target.value)} />
-        </div>
+        <fieldset className="address-fields">
+          <legend>Address <span className="hint">(printed on inventory reports)</span></legend>
+          <div className="field">
+            <label htmlFor="l-addr1">Address 1</label>
+            <input id="l-addr1" autoComplete="address-line1" placeholder="Street address" value={addr.address_line1} onChange={(e) => setA("address_line1", e.target.value)} maxLength={200} />
+          </div>
+          <div className="field">
+            <label htmlFor="l-addr2">Address 2 <span className="hint">(optional)</span></label>
+            <input id="l-addr2" autoComplete="address-line2" placeholder="Suite, unit, building, PO box" value={addr.address_line2} onChange={(e) => setA("address_line2", e.target.value)} maxLength={200} />
+          </div>
+          <div className="field">
+            <label htmlFor="l-city">City</label>
+            <input id="l-city" autoComplete="address-level2" value={addr.city} onChange={(e) => setA("city", e.target.value)} maxLength={100} />
+          </div>
+          <div className="grid grid-2">
+            <div className="field">
+              <label htmlFor="l-state">{isUS ? "State" : "State / province / region"}</label>
+              {isUS ? (
+                <select id="l-state" autoComplete="address-level1" value={addr.state} onChange={(e) => setA("state", e.target.value)}>
+                  <option value="">—</option>
+                  {US_STATES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                </select>
+              ) : (
+                <input id="l-state" autoComplete="address-level1" value={addr.state} onChange={(e) => setA("state", e.target.value)} maxLength={100} />
+              )}
+            </div>
+            <div className="field">
+              <label htmlFor="l-zip">{isUS ? "ZIP code" : "Postal code"}</label>
+              <input id="l-zip" autoComplete="postal-code" inputMode={isUS ? "numeric" : undefined} value={addr.postal_code} onChange={(e) => setA("postal_code", e.target.value)} maxLength={20} />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="l-country">Country</label>
+            <select
+              id="l-country"
+              autoComplete="country"
+              value={addr.country}
+              onChange={(e) => {
+                const country = e.target.value;
+                // A US state code means nothing elsewhere, and vice versa
+                setAddr((a) => ({ ...a, country, state: country === DEFAULT_COUNTRY || a.country === DEFAULT_COUNTRY ? "" : a.state }));
+              }}
+            >
+              {COUNTRIES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+            </select>
+          </div>
+        </fieldset>
         <label className="row" style={{ fontWeight: "normal", color: "var(--gray)" }}>
           <input type="checkbox" checked={primary} onChange={(e) => setPrimary(e.target.checked)} /> This is the primary storage location
         </label>

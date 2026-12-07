@@ -1,3 +1,4 @@
+import type { AddressFields } from "./address";
 export type Role = "admin" | "region_manager" | "location_manager" | "staff";
 export type StorageCode = "dry" | "cooler" | "freezer";
 export type MovementType = "received" | "removed" | "transfer_out" | "transfer_in" | "adjusted" | "deleted";
@@ -13,10 +14,9 @@ export interface Profile {
   created_at: string;
 }
 
-export interface Location {
+export interface Location extends AddressFields {
   id: string;
   name: string;
-  address: string | null;
   is_primary: boolean;
   parent_id: string | null;
 }

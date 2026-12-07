@@ -19,15 +19,17 @@ Authorization: Bearer hcm_feed_…
 
 ## Response `200`
 
+`address` is `null` when the location has no address on file. `state` is a two-letter code for US addresses (free text elsewhere), `country` is an ISO 3166-1 alpha-2 code, and `lines` is the address formatted for display (the country is included only outside the United States).
+
 ```json
 {
   "feed": {
     "version": 1,
     "name": "Dunn website",
     "generated_at": "2026-12-07T15:04:05.000Z",
-    "location": { "id": "…", "name": "Dunn, NC", "path": "South East Coastal Region > Dunn, NC", "parent_id": "…", "address": null, "is_primary": false },
+    "location": { "id": "…", "name": "Dunn, NC", "path": "South East Coastal Region > Dunn, NC", "parent_id": "…", "address": { "line1": "11142 NC 55 E", "line2": null, "city": "Dunn", "state": "NC", "postal_code": "28334", "country": "US", "country_name": "United States", "lines": ["11142 NC 55 E", "Dunn, NC 28334"] }, "is_primary": false },
     "includes_sub_locations": false,
-    "locations": [ { "id": "…", "name": "Dunn, NC", "path": "…", "parent_id": "…", "address": null, "is_primary": false } ]
+    "locations": [ { "id": "…", "name": "Dunn, NC", "path": "…", "parent_id": "…", "address": { "line1": "11142 NC 55 E", "line2": null, "city": "Dunn", "state": "NC", "postal_code": "28334", "country": "US", "country_name": "United States", "lines": ["11142 NC 55 E", "Dunn, NC 28334"] }, "is_primary": false } ]
   },
   "summary": { "item_count": 1, "items_in_stock": 1, "total_value": 12.5, "currency": "USD" },
   "items": [
@@ -35,7 +37,7 @@ Authorization: Bearer hcm_feed_…
       "id": "…",
       "name": "Rice",
       "barcode": "0041234567890",
-      "location": { "id": "…", "name": "Dunn, NC", "path": "South East Coastal Region > Dunn, NC", "parent_id": "…", "address": null, "is_primary": false },
+      "location": { "id": "…", "name": "Dunn, NC", "path": "South East Coastal Region > Dunn, NC", "parent_id": "…", "address": { "line1": "11142 NC 55 E", "line2": null, "city": "Dunn", "state": "NC", "postal_code": "28334", "country": "US", "country_name": "United States", "lines": ["11142 NC 55 E", "Dunn, NC 28334"] }, "is_primary": false },
       "quantity": 10,
       "unit": { "code": "lb", "label": "Pounds (lb)" },
       "unit_value": 1.25,

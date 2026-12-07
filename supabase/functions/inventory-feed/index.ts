@@ -38,7 +38,39 @@ async function sha256Hex(text: string): Promise<string> {
 
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
-interface Loc { id: string; name: string; parent_id: string | null; address: string | null; is_primary: boolean }
+interface Loc {
+  id: string;
+  name: string;
+  parent_id: string | null;
+  is_primary: boolean;
+  address_line1: string | null;
+  address_line2: string | null;
+  city: string | null;
+  state: string | null;
+  postal_code: string | null;
+  country: string;
+}
+
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+
+/** Structured address, plus mailing-style lines (country only when it isn't the US). Null when none is on file. */
+function address(l: Loc) {
+  const t = (s: string | null) => s?.trim() || null;
+  if (!t(l.address_line1)) return null;
+  const countryName = regionNames.of(l.country) ?? l.country;
+  const cityState = [t(l.city), t(l.state)].filter(Boolean).join(", ");
+  const last = [cityState, t(l.postal_code)].filter(Boolean).join(" ");
+  return {
+    line1: t(l.address_line1),
+    line2: t(l.address_line2),
+    city: t(l.city),
+    state: t(l.state),
+    postal_code: t(l.postal_code),
+    country: l.country,
+    country_name: countryName,
+    lines: [t(l.address_line1), t(l.address_line2), last || null, l.country === "US" ? null : countryName].filter(Boolean),
+  };
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: baseHeaders });
@@ -79,7 +111,7 @@ Deno.serve(async (req) => {
     }
 
     // Locations: the feed's location, plus those under it if the feed includes them
-    const { data: locData, error: locErr } = await db.from("locations").select("id, name, parent_id, address, is_primary");
+    const { data: locData, error: locErr } = await db.from("locations").select("id, name, parent_id, is_primary, address_line1, address_line2, city, state, postal_code, country");
     if (locErr) throw locErr;
     const locs = (locData ?? []) as Loc[];
     const byId = new Map(locs.map((l) => [l.id, l]));
@@ -129,7 +161,7 @@ Deno.serve(async (req) => {
 
     const location = (id: string) => {
       const l = byId.get(id);
-      return l ? { id: l.id, name: l.name, path: path(l.id), parent_id: l.parent_id, address: l.address, is_primary: l.is_primary } : null;
+      return l ? { id: l.id, name: l.name, path: path(l.id), parent_id: l.parent_id, address: address(l), is_primary: l.is_primary } : null;
     };
 
     const out = items.map((i) => ({

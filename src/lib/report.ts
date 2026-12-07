@@ -2,6 +2,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { BRAND } from "../brand";
 import { formatMoney, formatQty } from "./format";
+import { addressLines } from "./address";
 import { STORAGE_LABELS, type Item, type Location, type Unit } from "./types";
 
 async function loadImage(src: string): Promise<{ data: string; width: number; height: number } | null> {
@@ -31,8 +32,8 @@ function hexToRgb(hex: string): [number, number, number] {
 
 export interface ReportGroup {
   title: string;
-  /** The section's location address, shown beside its title */
-  address?: string | null;
+  /** The section's location address lines, shown beside its title */
+  address?: string[];
   items: Item[];
 }
 
@@ -40,9 +41,6 @@ export interface ReportGroup {
 const pdfText = (s: string) =>
   s.replace(/ › /g, " > ").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/\u00a0/g, " ");
 
-/** An address typed on one line ("street, city, ST 12345") or several; blank lines dropped. */
-const addressLines = (a: string | null | undefined) =>
-  (a ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
 export interface ReportOptions {
   location: Location;
@@ -122,7 +120,7 @@ export async function buildInventoryReport({
     doc.text(pathLines, margin, by);
     by += pathLines.length * 13;
   }
-  const addr = addressLines(location.address);
+  const addr = addressLines(location);
   if (addr.length) {
     doc.setTextColor(0, 0, 0);
     const lines: string[] = addr.flatMap((l) => doc.splitTextToSize(pdfText(l), blockW));
@@ -165,7 +163,7 @@ export async function buildInventoryReport({
     head: [["Item", "Barcode", "Qty", "Unit", "Storage", "Weight", "Received from", "Tags", "Unit value", "Total value"]],
     body: groups
       ? groups.flatMap((g) => [
-          [{ content: [pdfText(g.title), ...addressLines(g.address).map(pdfText)].join("  ·  ") || " ", colSpan: 10, styles: { fillColor: [228, 233, 236], textColor: navy, fontStyle: "bold" as const } }],
+          [{ content: [pdfText(g.title), ...(g.address ?? []).map(pdfText)].join("  ·  ") || " ", colSpan: 10, styles: { fillColor: [228, 233, 236], textColor: navy, fontStyle: "bold" as const } }],
           ...g.items.map(row),
           [
             { content: `Subtotal (${g.items.length} items)`, colSpan: 9, styles: { halign: "right" as const, fontStyle: "bold" as const } },

@@ -430,3 +430,7 @@ code { font-size: 0.85em; }
   .barcode-group > input { flex-basis: 100%; }
   .barcode-group > button { flex: 1; }
 }
+
+/* Location address fields */
+.address-fields { border: 1px solid var(--border, #e2e2e2); border-radius: 8px; padding: 12px 14px 4px; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.address-fields legend { font-family: var(--font-sub); font-weight: 600; color: var(--navy); font-size: 0.9rem; padding: 0 6px; }
