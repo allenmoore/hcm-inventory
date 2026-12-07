@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Alert } from "../components/Alert";
 import { Modal } from "../components/Modal";
 import { COUNTRIES, DEFAULT_COUNTRY, US_STATES, addressLines, isUsZip } from "../lib/address";
+import { checkUsAddress, type AddressSuggestion } from "../lib/addressCheck";
 import { useApp } from "../lib/auth";
 import { descendantIds, hasChildren, locationPath, locationTree, treeLabel } from "../lib/locations";
 import { errorMessage, supabase } from "../lib/supabase";
@@ -109,12 +110,22 @@ function LocationDialog({
     postal_code: location?.postal_code ?? "",
     country: location?.country ?? DEFAULT_COUNTRY,
   });
-  const setA = (k: keyof typeof addr, v: string) => setAddr((a) => ({ ...a, [k]: v }));
+  const setA = (k: keyof typeof addr, v: string) => {
+    setAddr((a) => ({ ...a, [k]: v }));
+    setCheck(null);
+  };
+  // Result of checking the address with the Census Bureau, shown before saving
+  const [check, setCheck] = useState<
+    { kind: "suggest"; suggestion: AddressSuggestion } | { kind: "no_match" } | { kind: "error"; message: string } | null
+  >(null);
+  const addrKey = (a: typeof addr) => JSON.stringify([a.address_line1, a.city, a.state, a.postal_code, a.country].map((v) => v.trim()));
+  const [originalKey] = useState(() => addrKey(addr));
   const isUS = addr.country === DEFAULT_COUNTRY;
   const [parentId, setParentId] = useState(defaultParentId ?? "");
   const [primary, setPrimary] = useState(location?.is_primary ?? isFirst);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
 
   // A location can't go under itself or anything below it
   const excluded = new Set(location ? descendantIds(location.id, locations) : []);
@@ -123,10 +134,38 @@ function LocationDialog({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const t = (s: string) => s.trim() || null;
     const anyAddress = [addr.address_line2, addr.city, addr.state, addr.postal_code].some((v) => v.trim());
     if (anyAddress && !addr.address_line1.trim()) return setError("Enter address line 1, or clear the other address fields.");
     if (isUS && addr.postal_code.trim() && !isUsZip(addr.postal_code)) return setError("Enter a 5-digit ZIP code (or ZIP+4, like 28334-1234).");
+
+    // Check a new or changed US address before saving it
+    if (isUS && addr.address_line1.trim() && addrKey(addr) !== originalKey) {
+      if (!addr.postal_code.trim() && !(addr.city.trim() && addr.state)) {
+        return setError("Enter a ZIP code, or a city and state, so the address can be checked.");
+      }
+      setChecking(true);
+      try {
+        const r = await checkUsAddress({
+          line1: addr.address_line1,
+          city: addr.city,
+          state: addr.state,
+          postal_code: addr.postal_code,
+        });
+        if (r.status === "match" && r.same) return save(addr);
+        setCheck(r.status === "match" ? { kind: "suggest", suggestion: r.suggestion } : { kind: "no_match" });
+      } catch (err) {
+        setCheck({ kind: "error", message: errorMessage(err) });
+      } finally {
+        setChecking(false);
+      }
+      return;
+    }
+    return save(addr);
+  };
+
+  const save = async (a: typeof addr) => {
+    const t = (s: string) => s.trim() || null;
+    setError(null);
     setBusy(true);
     try {
       // Only one primary location: clear the old one first
@@ -136,12 +175,12 @@ function LocationDialog({
       }
       const record = {
         name: name.trim(),
-        address_line1: t(addr.address_line1),
-        address_line2: t(addr.address_line2),
-        city: t(addr.city),
-        state: t(addr.state),
-        postal_code: t(addr.postal_code),
-        country: addr.country,
+        address_line1: t(a.address_line1),
+        address_line2: t(a.address_line2),
+        city: t(a.city),
+        state: t(a.state),
+        postal_code: t(a.postal_code),
+        country: a.country,
         is_primary: primary,
         parent_id: parentId || null,
       };
@@ -211,6 +250,7 @@ function LocationDialog({
                 const country = e.target.value;
                 // A US state code means nothing elsewhere, and vice versa
                 setAddr((a) => ({ ...a, country, state: country === DEFAULT_COUNTRY || a.country === DEFAULT_COUNTRY ? "" : a.state }));
+                setCheck(null);
               }}
             >
               {COUNTRIES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
@@ -220,9 +260,58 @@ function LocationDialog({
         <label className="row" style={{ fontWeight: "normal", color: "var(--gray)" }}>
           <input type="checkbox" checked={primary} onChange={(e) => setPrimary(e.target.checked)} /> This is the primary storage location
         </label>
+        {check ? (
+          <div className="address-check" role="status">
+            {check.kind === "suggest" ? (
+              <>
+                <strong>We found this address:</strong>
+                <div className="address-check-lines">
+                  {addressLines({ ...addr, ...check.suggestion }).map((l) => <div key={l}>{l}</div>)}
+                </div>
+                <p className="muted">
+                  You entered: {addressLines(addr).join(", ")}
+                </p>
+                <div className="row">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      const next = { ...addr, ...check.suggestion };
+                      setAddr(next);
+                      save(next);
+                    }}
+                  >
+                    Use this address
+                  </button>
+                  <button type="button" className="btn-secondary" disabled={busy} onClick={() => save(addr)}>Keep what I entered</button>
+                </div>
+              </>
+            ) : check.kind === "no_match" ? (
+              <>
+                <strong>We couldn&rsquo;t find this address.</strong>
+                <p className="muted">
+                  It isn&rsquo;t in the US Census Bureau&rsquo;s address list. That happens with new buildings, PO boxes and some
+                  rural addresses. Check it, or save it as entered.
+                </p>
+                <div className="row">
+                  <button type="button" className="btn-secondary" disabled={busy} onClick={() => save(addr)}>Save as entered</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <strong>The address couldn&rsquo;t be checked.</strong>
+                <p className="muted">{check.message}</p>
+                <div className="row">
+                  <button type="button" className="btn-secondary" disabled={busy} onClick={() => save(addr)}>Save without checking</button>
+                </div>
+              </>
+            )}
+            <div className="address-check-credit">Address check: US Census Bureau. Address 2 (suite, unit) isn&rsquo;t checked.</div>
+          </div>
+        ) : null}
         <div className="modal-actions">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" disabled={busy}>Save location</button>
+          {!check && <button type="submit" disabled={busy || checking}>{checking ? "Checking address…" : busy ? "Saving…" : "Save location"}</button>}
         </div>
       </form>
     </Modal>
