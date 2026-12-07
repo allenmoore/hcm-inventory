@@ -52,7 +52,7 @@ export function Locations() {
                   <strong style={{ color: "#000" }}>{l.name}</strong>
                   {l.is_primary && <span className="badge" style={{ marginLeft: 8 }}>Primary storage</span>}
                 </td>
-                <td className="hide-mobile">{l.address}</td>
+                <td className="hide-mobile" style={{ whiteSpace: "pre-line" }}>{l.address}</td>
                 <td className="hide-mobile">
                   {hasChildren(l.id, locations) ? `${locations.filter((c) => c.parent_id === l.id).length} under it` : ""}
                 </td>
@@ -146,7 +146,10 @@ function LocationDialog({
           </select>
           {parentId && <div className="hint">{locationPath(parentId, locations)} › {name || "this location"}</div>}
         </div>
-        <div className="field"><label htmlFor="l-addr">Address <span className="hint">(optional)</span></label><input id="l-addr" value={address} onChange={(e) => setAddress(e.target.value)} /></div>
+        <div className="field">
+          <label htmlFor="l-addr">Address <span className="hint">(printed on inventory reports)</span></label>
+          <textarea id="l-addr" rows={3} placeholder={"Street\nCity, State ZIP"} value={address} onChange={(e) => setAddress(e.target.value)} />
+        </div>
         <label className="row" style={{ fontWeight: "normal", color: "var(--gray)" }}>
           <input type="checkbox" checked={primary} onChange={(e) => setPrimary(e.target.checked)} /> This is the primary storage location
         </label>

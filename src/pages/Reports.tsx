@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Alert } from "../components/Alert";
 import { LabelDialog } from "../components/LabelDialog";
 import { useApp } from "../lib/auth";
@@ -9,7 +10,7 @@ import { errorMessage, supabase } from "../lib/supabase";
 import { ITEM_SELECT, type Item } from "../lib/types";
 
 export function Reports() {
-  const { viewableLocations, locationId, profile, units } = useApp();
+  const { viewableLocations, locationId, profile, units, isAdmin } = useApp();
   const options = locationTree(viewableLocations);
   const [selected, setSelected] = useState(locationId ?? options[0]?.location.id ?? "");
   const [includeSubs, setIncludeSubs] = useState(true);
@@ -40,6 +41,9 @@ export function Reports() {
   const reportItems = includeEmpty ? items : items.filter((i) => Number(i.quantity) > 0);
   const location = viewableLocations.find((l) => l.id === selected);
   const labelItems = reportItems.filter((i) => i.barcode);
+  // Locations that will appear in the PDF without an address: the report's own, plus sections when rolled up
+  const printedIds = rollUp ? [selected, ...new Set(reportItems.map((i) => i.location_id))] : [selected];
+  const missingAddress = viewableLocations.filter((l) => printedIds.includes(l.id) && !l.address?.trim());
 
   const fileBase = location
     ? `HCM-inventory-${location.name.replace(/[^a-z0-9]+/gi, "-")}-${new Date().toISOString().slice(0, 10)}`
@@ -71,6 +75,7 @@ export function Reports() {
             .sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))
             .map((id) => ({
               title: locationPath(id, viewableLocations),
+              address: viewableLocations.find((l) => l.id === id)?.address,
               items: reportItems.filter((i) => i.location_id === id),
             }))
             .filter((g) => g.items.length > 0)
@@ -110,7 +115,16 @@ export function Reports() {
           <select id="r-loc" value={selected} onChange={(e) => setSelected(e.target.value)} disabled={options.length < 2}>
             {options.map((r) => <option key={r.location.id} value={r.location.id}>{treeLabel(r)}</option>)}
           </select>
+          {location?.address?.trim() && <div className="hint" style={{ whiteSpace: "pre-line" }}>{location.address}</div>}
         </div>
+        {missingAddress.length > 0 && (
+          <div className="alert alert-info">
+            No address on file for{" "}
+            <strong>{missingAddress.map((l) => locationPath(l.id, viewableLocations)).join("; ")}</strong>. The PDF will say
+            &ldquo;No address on file&rdquo;.{" "}
+            {isAdmin ? <Link to="/locations">Add addresses under Locations.</Link> : "Ask an admin to add it under Locations."}
+          </div>
+        )}
         {hasSubs && (
           <label className="row" style={{ fontWeight: "normal", color: "var(--gray)" }}>
             <input type="checkbox" checked={includeSubs} onChange={(e) => setIncludeSubs(e.target.checked)} /> Include the locations under {location?.name} (grouped, with subtotals)

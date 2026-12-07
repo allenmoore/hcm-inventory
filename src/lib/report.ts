@@ -31,8 +31,18 @@ function hexToRgb(hex: string): [number, number, number] {
 
 export interface ReportGroup {
   title: string;
+  /** The section's location address, shown beside its title */
+  address?: string | null;
   items: Item[];
 }
+
+// jsPDF's built-in fonts only cover basic Latin, so swap the characters people commonly type
+const pdfText = (s: string) =>
+  s.replace(/ › /g, " > ").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/\u00a0/g, " ");
+
+/** An address typed on one line ("street, city, ST 12345") or several; blank lines dropped. */
+const addressLines = (a: string | null | undefined) =>
+  (a ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
 export interface ReportOptions {
   location: Location;
@@ -81,33 +91,63 @@ export async function buildInventoryReport({
   doc.setFont("helvetica", "bold").setFontSize(18).setTextColor(0, 0, 0);
   doc.text("Inventory report", pageW - margin, margin + 16, { align: "right" });
   doc.setFont("helvetica", "normal").setFontSize(10).setTextColor(...gray);
-  // jsPDF's built-in fonts don't include "›", so use ">" in the PDF
-  const title = (locationTitle || location.name).replace(/ › /g, " > ");
-  doc.text(title, pageW - margin, margin + 32, { align: "right" });
-  if (includesSubLocations) {
-    doc.text("Including all locations under it", pageW - margin, margin + 46, { align: "right" });
-  }
   doc.text(
     new Date().toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" }),
     pageW - margin,
-    margin + (includesSubLocations ? 60 : 46),
+    margin + 32,
     { align: "right" },
   );
-
-  // Summary
-  const totalValue = items.reduce((s, i) => s + Number(i.total_value), 0);
-  const y = Math.max(headerBottom, margin + (includesSubLocations ? 60 : 46)) + 30;
-  doc.setDrawColor(...navy).setLineWidth(1).line(margin, y - 12, pageW - margin, y - 12);
-  doc.setFont("helvetica", "bold").setFontSize(11).setTextColor(...navy);
-  doc.text(`Items: ${items.length}`, margin, y + 4);
-  doc.text(`Total value: ${formatMoney(totalValue)}`, margin + 140, y + 4);
-  if (location.address) {
-    doc.setFont("helvetica", "normal").setTextColor(...gray);
-    doc.text(location.address, pageW - margin, y + 4, { align: "right" });
+  if (includesSubLocations) {
+    doc.text("Includes all locations under it", pageW - margin, margin + 46, { align: "right" });
   }
 
+  // Location block: name, where it sits in the hierarchy, and its address
+  const totalValue = items.reduce((s, i) => s + Number(i.total_value), 0);
+  const ruleY = Math.max(headerBottom, margin + (includesSubLocations ? 46 : 32)) + 16;
+  doc.setDrawColor(...navy).setLineWidth(1).line(margin, ruleY, pageW - margin, ruleY);
+
+  const blockW = pageW * 0.55;
+  let by = ruleY + 18;
+  doc.setFont("helvetica", "bold").setFontSize(8).setTextColor(...gray);
+  doc.text("LOCATION", margin, by);
+  by += 16;
+  doc.setFont("helvetica", "bold").setFontSize(14).setTextColor(0, 0, 0);
+  const nameLines: string[] = doc.splitTextToSize(pdfText(location.name), blockW);
+  doc.text(nameLines, margin, by);
+  by += nameLines.length * 16;
+  doc.setFont("helvetica", "normal").setFontSize(10).setTextColor(...gray);
+  const path = locationTitle && locationTitle !== location.name ? pdfText(locationTitle) : null;
+  if (path) {
+    const pathLines: string[] = doc.splitTextToSize(path, blockW);
+    doc.text(pathLines, margin, by);
+    by += pathLines.length * 13;
+  }
+  const addr = addressLines(location.address);
+  if (addr.length) {
+    doc.setTextColor(0, 0, 0);
+    const lines: string[] = addr.flatMap((l) => doc.splitTextToSize(pdfText(l), blockW));
+    doc.text(lines, margin, by);
+    by += lines.length * 13;
+  } else {
+    doc.setFont("helvetica", "italic");
+    doc.text("No address on file", margin, by);
+    doc.setFont("helvetica", "normal");
+    by += 13;
+  }
+
+  // Summary, to the right of the location block
+  const sy = ruleY + 34;
+  doc.setFont("helvetica", "bold").setFontSize(8).setTextColor(...gray);
+  doc.text("ITEMS", pageW - margin - 170, ruleY + 18);
+  doc.text("TOTAL VALUE", pageW - margin, ruleY + 18, { align: "right" });
+  doc.setFontSize(14).setTextColor(...navy);
+  doc.text(String(items.length), pageW - margin - 170, sy);
+  doc.text(formatMoney(totalValue), pageW - margin, sy, { align: "right" });
+
+  const y = Math.max(by, sy + 10);
+
   const row = (i: Item) => [
-    i.name,
+    pdfText(i.name),
     i.barcode ?? "",
     formatQty(i.quantity),
     unitLabel(i.unit),
@@ -120,12 +160,12 @@ export async function buildInventoryReport({
   ];
 
   autoTable(doc, {
-    startY: y + 18,
+    startY: y + 8,
     margin: { left: margin, right: margin, bottom: 40 },
     head: [["Item", "Barcode", "Qty", "Unit", "Storage", "Weight", "Received from", "Tags", "Unit value", "Total value"]],
     body: groups
       ? groups.flatMap((g) => [
-          [{ content: g.title.replace(/ › /g, " > "), colSpan: 10, styles: { fillColor: [228, 233, 236], textColor: navy, fontStyle: "bold" as const } }],
+          [{ content: [pdfText(g.title), ...addressLines(g.address).map(pdfText)].join("  ·  ") || " ", colSpan: 10, styles: { fillColor: [228, 233, 236], textColor: navy, fontStyle: "bold" as const } }],
           ...g.items.map(row),
           [
             { content: `Subtotal (${g.items.length} items)`, colSpan: 9, styles: { halign: "right" as const, fontStyle: "bold" as const } },
@@ -151,7 +191,7 @@ export async function buildInventoryReport({
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p);
     doc.setFont("helvetica", "normal").setFontSize(8).setTextColor(...gray);
-    doc.text(`${BRAND.name} · Prepared by ${preparedBy}`, margin, pageH - 20);
+    doc.text(pdfText(`${BRAND.name} · ${location.name} · Prepared by ${preparedBy}`), margin, pageH - 20);
     doc.text(`Page ${p} of ${pages}`, pageW - margin, pageH - 20, { align: "right" });
   }
 
