@@ -9,6 +9,7 @@ import { formatMoney } from "../lib/format";
 import { descendantIds, hasChildren, locationPath, locationTree, treeLabel } from "../lib/locations";
 import { errorMessage, supabase } from "../lib/supabase";
 import { ITEM_SELECT, type Item } from "../lib/types";
+import { CsvIcon, DownloadIcon, LabelIcon, PrintIcon } from "../components/icons";
 
 export function Reports() {
   const { viewableLocations, locationId, profile, units, isAdmin } = useApp();
@@ -139,9 +140,9 @@ export function Reports() {
           <strong>{formatMoney(reportItems.reduce((s, i) => s + Number(i.total_value), 0))}</strong>
         </p>
         <div className="row">
-          <button onClick={() => make("download")} disabled={busy || !location}>Download PDF</button>
-          <button className="btn-secondary" onClick={() => make("print")} disabled={busy || !location}>Print report</button>
-          <button className="btn-secondary" onClick={exportCsv} disabled={busy || !location || reportItems.length === 0}>Export CSV</button>
+          <button onClick={() => make("download")} disabled={busy || !location}><DownloadIcon />Download PDF</button>
+          <button className="btn-secondary" onClick={() => make("print")} disabled={busy || !location}><PrintIcon />Print report</button>
+          <button className="btn-secondary" onClick={exportCsv} disabled={busy || !location || reportItems.length === 0}><CsvIcon />Export CSV</button>
         </div>
       </div>
       <div className="card stack">
@@ -155,6 +156,7 @@ export function Reports() {
         </p>
         <div className="row">
           <button className="btn-secondary" onClick={() => setLabelsOpen(true)} disabled={!location || labelItems.length === 0}>
+            <LabelIcon />
             Print labels ({labelItems.length})
           </button>
         </div>

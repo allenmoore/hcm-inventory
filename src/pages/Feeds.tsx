@@ -6,6 +6,7 @@ import { FEED_URL, generateFeedKey, type FeedKey } from "../lib/feeds";
 import { formatDate } from "../lib/format";
 import { hasChildren, locationPath, locationTree, treeLabel } from "../lib/locations";
 import { errorMessage, supabase } from "../lib/supabase";
+import { CloseIcon, CopyIcon, DeleteIcon, FeedIcon, RevokeIcon, SaveIcon } from "../components/icons";
 
 function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
@@ -19,6 +20,7 @@ function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) 
         setTimeout(() => setCopied(false), 2000);
       }}
     >
+      {copied ? <SaveIcon /> : <CopyIcon />}
       {copied ? "Copied" : label}
     </button>
   );
@@ -69,7 +71,7 @@ export function Feeds() {
     <>
       <div className="page-head">
         <h1>Feeds</h1>
-        <button onClick={() => setCreating(true)}>Create feed</button>
+        <button onClick={() => setCreating(true)}><FeedIcon />Create feed</button>
       </div>
       <Alert>{error}</Alert>
       <p className="muted">
@@ -111,9 +113,9 @@ export function Feeds() {
                 <td>{f.revoked_at ? <span className="badge badge-red">Revoked</span> : <span className="badge">Active</span>}</td>
                 <td className="right">
                   {f.revoked_at ? (
-                    <button className="btn-secondary btn-sm" onClick={() => remove(f)}>Remove</button>
+                    <button className="btn-secondary btn-sm btn-danger-outline icon-mobile" title="Remove this revoked feed" onClick={() => remove(f)}><DeleteIcon /><span className="label">Remove</span></button>
                   ) : (
-                    <button className="btn-secondary btn-sm" onClick={() => revoke(f)}>Revoke</button>
+                    <button className="btn-secondary btn-sm icon-mobile" title="Revoke this feed's key" onClick={() => revoke(f)}><RevokeIcon /><span className="label">Revoke</span></button>
                   )}
                 </td>
               </tr>
@@ -194,8 +196,8 @@ function CreateFeedDialog({ onClose, onCreated }: { onClose: () => void; onCreat
         )}
         <p className="hint muted">The location can't be changed later. To change it, create a new feed and revoke the old one.</p>
         <div className="modal-actions">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" disabled={busy}>Create feed</button>
+          <button type="button" className="btn-secondary" onClick={onClose}><CloseIcon />Cancel</button>
+          <button type="submit" disabled={busy}><FeedIcon />Create feed</button>
         </div>
       </form>
     </Modal>
@@ -231,7 +233,7 @@ const { feed, summary, items } = await res.json();`;
           <pre className="code-block">{curl}</pre>
         </div>
         <div className="modal-actions">
-          <button type="button" onClick={onClose}>I've saved the key</button>
+          <button type="button" onClick={onClose}><SaveIcon />I've saved the key</button>
         </div>
       </div>
     </Modal>

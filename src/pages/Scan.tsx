@@ -4,6 +4,7 @@ import { BarcodeScanner } from "../components/LazyBarcodeScanner";
 import { useApp, useLocationPath } from "../lib/auth";
 import { descendantIds } from "../lib/locations";
 import { supabase } from "../lib/supabase";
+import { AddItemIcon, ScanIcon } from "../components/icons";
 
 /** Scan a barcode to jump to the item at your location, or start adding it. */
 export function Scan() {
@@ -45,14 +46,14 @@ export function Scan() {
             No item with barcode <strong>{notFound}</strong> at {locationName}.
             {canManage ? (
               <div className="row" style={{ marginTop: 8 }}>
-                <Link className="btn" to={`/items/new?barcode=${encodeURIComponent(notFound)}`}>Add this item</Link>
+                <Link className="btn" to={`/items/new?barcode=${encodeURIComponent(notFound)}`}><AddItemIcon />Add this item</Link>
               </div>
             ) : (
               " Ask a location manager to add it."
             )}
           </div>
         )}
-        <button onClick={() => { setNotFound(null); setScanning(true); }}>Scan again</button>
+        <button onClick={() => { setNotFound(null); setScanning(true); }}><ScanIcon />Scan again</button>
       </div>
       {scanning && <BarcodeScanner onDetected={onDetected} onClose={() => setScanning(false)} />}
     </>

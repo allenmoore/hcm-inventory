@@ -7,6 +7,7 @@ import { useApp } from "../lib/auth";
 import { descendantIds, hasChildren, locationPath, locationTree, treeLabel } from "../lib/locations";
 import { errorMessage, supabase } from "../lib/supabase";
 import type { Location } from "../lib/types";
+import { AddIcon, AddUnderIcon, AddressCheckIcon, CloseIcon, DeleteIcon, EditIcon, SaveIcon } from "../components/icons";
 
 export function Locations() {
   const { locations, reloadLookups } = useApp();
@@ -32,7 +33,7 @@ export function Locations() {
     <>
       <div className="page-head">
         <h1>Locations</h1>
-        <button onClick={() => setEditing({ parentId: null })}>Add location</button>
+        <button onClick={() => setEditing({ parentId: null })}><AddIcon />Add location</button>
       </div>
       <Alert>{error}</Alert>
       {locations.length === 0 && (
@@ -60,9 +61,9 @@ export function Locations() {
                 </td>
                 <td className="right">
                   <div className="row" style={{ justifyContent: "flex-end" }}>
-                    <button className="btn-secondary btn-sm" onClick={() => setEditing({ parentId: l.id })}>Add under</button>
-                    <button className="btn-secondary btn-sm" onClick={() => setEditing(l)}>Edit</button>
-                    <button className="btn-secondary btn-sm" onClick={() => remove(l)}>Delete</button>
+                    <button className="btn-secondary btn-sm icon-mobile" title={`Add a location under ${l.name}`} onClick={() => setEditing({ parentId: l.id })}><AddUnderIcon /><span className="label">Add under</span></button>
+                    <button className="btn-secondary btn-sm icon-mobile" title={`Edit ${l.name}`} onClick={() => setEditing(l)}><EditIcon /><span className="label">Edit</span></button>
+                    <button className="btn-secondary btn-sm btn-danger-outline icon-mobile" title={`Delete ${l.name}`} onClick={() => remove(l)}><DeleteIcon /><span className="label">Delete</span></button>
                   </div>
                 </td>
               </tr>
@@ -281,9 +282,10 @@ function LocationDialog({
                       save(next);
                     }}
                   >
+                    <AddressCheckIcon />
                     Use this address
                   </button>
-                  <button type="button" className="btn-secondary" disabled={busy} onClick={() => save(addr)}>Keep what I entered</button>
+                  <button type="button" className="btn-secondary" disabled={busy} onClick={() => save(addr)}><SaveIcon />Keep what I entered</button>
                 </div>
               </>
             ) : check.kind === "no_match" ? (
@@ -294,7 +296,7 @@ function LocationDialog({
                   rural addresses. Check it, or save it as entered.
                 </p>
                 <div className="row">
-                  <button type="button" className="btn-secondary" disabled={busy} onClick={() => save(addr)}>Save as entered</button>
+                  <button type="button" className="btn-secondary" disabled={busy} onClick={() => save(addr)}><SaveIcon />Save as entered</button>
                 </div>
               </>
             ) : (
@@ -302,7 +304,7 @@ function LocationDialog({
                 <strong>The address couldn&rsquo;t be checked.</strong>
                 <p className="muted">{check.message}</p>
                 <div className="row">
-                  <button type="button" className="btn-secondary" disabled={busy} onClick={() => save(addr)}>Save without checking</button>
+                  <button type="button" className="btn-secondary" disabled={busy} onClick={() => save(addr)}><SaveIcon />Save without checking</button>
                 </div>
               </>
             )}
@@ -310,8 +312,8 @@ function LocationDialog({
           </div>
         ) : null}
         <div className="modal-actions">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          {!check && <button type="submit" disabled={busy || checking}>{checking ? "Checking address…" : busy ? "Saving…" : "Save location"}</button>}
+          <button type="button" className="btn-secondary" onClick={onClose}><CloseIcon />Cancel</button>
+          {!check && <button type="submit" disabled={busy || checking}>{checking ? <AddressCheckIcon /> : <SaveIcon />}{checking ? "Checking address…" : busy ? "Saving…" : "Save location"}</button>}
         </div>
       </form>
     </Modal>

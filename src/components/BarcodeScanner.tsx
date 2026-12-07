@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserMultiFormatReader, type IScannerControls } from "@zxing/browser";
 import { Modal } from "./Modal";
+import { CloseIcon, SaveIcon } from "./icons";
 
 /** Scan a barcode with the device camera. Falls back to typing the number. */
 export function BarcodeScanner({ onDetected, onClose }: { onDetected: (code: string) => void; onClose: () => void }) {
@@ -74,11 +75,11 @@ export function BarcodeScanner({ onDetected, onClose }: { onDetected: (code: str
             onChange={(e) => setManual(e.target.value)}
             aria-label="Barcode number"
           />
-          <button type="submit" disabled={!manual.trim()}>Use number</button>
+          <button type="submit" disabled={!manual.trim()}><SaveIcon />Use number</button>
         </form>
       </div>
       <div className="modal-actions">
-        <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn-secondary" onClick={onClose}><CloseIcon />Cancel</button>
       </div>
     </Modal>
   );

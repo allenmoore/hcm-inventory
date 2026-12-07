@@ -9,6 +9,7 @@ import { locationTree, treeLabel } from "../lib/locations";
 import { isStrongPassword } from "../lib/password";
 import { errorMessage, supabase } from "../lib/supabase";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, type Profile, type Role } from "../lib/types";
+import { AddUserIcon, CloseIcon, DeactivateIcon, EditIcon, PasswordIcon, ReactivateIcon, SaveIcon, ViewAsIcon } from "../components/icons";
 
 async function adminUsers(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("admin-users", { body });
@@ -75,7 +76,7 @@ export function Users() {
     <>
       <div className="page-head">
         <h1>Users</h1>
-        <button onClick={() => setCreating(true)}>Add user</button>
+        <button onClick={() => setCreating(true)}><AddUserIcon />Add user</button>
       </div>
       <Alert>{error}</Alert>
       <Alert kind="success">{notice}</Alert>
@@ -117,20 +118,21 @@ export function Users() {
                   <div className="row" style={{ justifyContent: "flex-end" }}>
                     {u.role !== "admin" && u.active && u.location_id && (
                       <button
-                        className="btn-secondary btn-sm"
+                        className="btn-secondary btn-sm icon-mobile"
                         title="See the app exactly as this user does. Nothing can be changed while you preview."
                         onClick={() => {
                           startViewAs(u);
                           navigate("/");
                         }}
                       >
-                        View as
+                        <ViewAsIcon />
+                        <span className="label">View as</span>
                       </button>
                     )}
-                    <button className="btn-secondary btn-sm" onClick={() => setEditing(u)}>Edit</button>
-                    <button className="btn-secondary btn-sm" onClick={() => setResetting(u)}>Set password</button>
+                    <button className="btn-secondary btn-sm icon-mobile" title="Edit user" onClick={() => setEditing(u)}><EditIcon /><span className="label">Edit</span></button>
+                    <button className="btn-secondary btn-sm icon-mobile" title="Set password" onClick={() => setResetting(u)}><PasswordIcon /><span className="label">Set password</span></button>
                     {u.id !== me?.id && (
-                      <button className="btn-secondary btn-sm" onClick={() => setActive(u, !u.active)}>{u.active ? "Deactivate" : "Reactivate"}</button>
+                      <button className="btn-secondary btn-sm icon-mobile" title={u.active ? "Deactivate user" : "Reactivate user"} onClick={() => setActive(u, !u.active)}>{u.active ? <DeactivateIcon /> : <ReactivateIcon />}<span className="label">{u.active ? "Deactivate" : "Reactivate"}</span></button>
                     )}
                   </div>
                 </td>
@@ -238,8 +240,8 @@ function CreateUserDialog({ onClose, onCreated }: { onClose: () => void; onCreat
         <p className="hint muted">{ROLE_DESCRIPTIONS[role]}</p>
         <PasswordField label="Temporary password" value={password} onChange={setPassword} />
         <div className="modal-actions">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" disabled={busy}>Add user</button>
+          <button type="button" className="btn-secondary" onClick={onClose}><CloseIcon />Cancel</button>
+          <button type="submit" disabled={busy}><AddUserIcon />Add user</button>
         </div>
       </form>
     </Modal>
@@ -271,8 +273,8 @@ function SetPasswordDialog({ user, onClose, onDone }: { user: Profile; onClose: 
         <Alert>{error}</Alert>
         <PasswordField label="New password" value={password} onChange={setPassword} />
         <div className="modal-actions">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" disabled={busy}>Save password</button>
+          <button type="button" className="btn-secondary" onClick={onClose}><CloseIcon />Cancel</button>
+          <button type="submit" disabled={busy}><PasswordIcon />Save password</button>
         </div>
       </form>
     </Modal>
@@ -305,8 +307,8 @@ function EditUserDialog({
         <div className="field"><label htmlFor="e-name">Full name</label><input id="e-name" value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120} autoFocus /></div>
         <div className="field"><label htmlFor="e-phone">Phone number</label><input id="e-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={40} /></div>
         <div className="modal-actions">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" disabled={busy}>Save</button>
+          <button type="button" className="btn-secondary" onClick={onClose}><CloseIcon />Cancel</button>
+          <button type="submit" disabled={busy}><SaveIcon />Save</button>
         </div>
       </form>
     </Modal>

@@ -6,6 +6,7 @@ import { locationTree, treeLabel } from "../lib/locations";
 import { formatQty } from "../lib/format";
 import { errorMessage, supabase } from "../lib/supabase";
 import { REMOVAL_REASONS, type Item } from "../lib/types";
+import { CloseIcon, RemoveQtyIcon, TransferIcon } from "./icons";
 
 function unitLabel(units: { code: string; label: string }[], code: string) {
   return units.find((u) => u.code === code)?.label ?? code;
@@ -48,8 +49,8 @@ export function RemoveQuantityDialog({ item, onClose, onDone }: { item: Item; on
           </select>
         </div>
         <div className="modal-actions">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn-danger" disabled={busy}>Remove from inventory</button>
+          <button type="button" className="btn-secondary" onClick={onClose}><CloseIcon />Cancel</button>
+          <button type="submit" className="btn-danger" disabled={busy}><RemoveQtyIcon />Remove from inventory</button>
         </div>
       </form>
     </Modal>
@@ -88,7 +89,7 @@ export function TransferDialog({ item, onClose, onDone }: { item: Item; onClose:
       {destinations.length === 0 ? (
         <>
           <p>There are no other locations yet. An admin can add one under Locations.</p>
-          <div className="modal-actions"><button className="btn-secondary" onClick={onClose}>Close</button></div>
+          <div className="modal-actions"><button className="btn-secondary" onClick={onClose}><CloseIcon />Close</button></div>
         </>
       ) : (
         <form className="stack" onSubmit={submit}>
@@ -112,8 +113,8 @@ export function TransferDialog({ item, onClose, onDone }: { item: Item; onClose:
           </div>
           <p className="muted">If the destination already has this item (same barcode, or same name and unit), the quantity is added to it.</p>
           <div className="modal-actions">
-            <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-            <button type="submit" disabled={busy}>Transfer</button>
+            <button type="button" className="btn-secondary" onClick={onClose}><CloseIcon />Cancel</button>
+            <button type="submit" disabled={busy}><TransferIcon />Transfer</button>
           </div>
         </form>
       )}

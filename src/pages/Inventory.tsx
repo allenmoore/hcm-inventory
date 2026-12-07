@@ -9,6 +9,7 @@ import { descendantIds, hasChildren, locationPath } from "../lib/locations";
 import { formatMoney, formatQty } from "../lib/format";
 import { errorMessage, supabase } from "../lib/supabase";
 import { ITEM_SELECT, STORAGE_LABELS, type Item, type StorageCode } from "../lib/types";
+import { AddItemIcon, RemoveQtyIcon, ScanIcon } from "../components/icons";
 
 export function Inventory() {
   const { locationId, canManage, units, tags, viewableLocations } = useApp();
@@ -73,8 +74,8 @@ export function Inventory() {
     <>
       <div className="page-head">
         <h1>{locationName} inventory</h1>
-        <Link to="/scan" className="btn btn-secondary">Scan barcode</Link>
-        {canManage && <Link to="/items/new" className="btn">Add item</Link>}
+        <Link to="/scan" className="btn btn-secondary"><ScanIcon />Scan barcode</Link>
+        {canManage && <Link to="/items/new" className="btn"><AddItemIcon />Add item</Link>}
       </div>
       <Alert>{error}</Alert>
       <Alert kind="success">{notice}</Alert>
@@ -154,7 +155,7 @@ export function Inventory() {
                   <td className="num hide-mobile">{formatMoney(i.unit_value)}</td>
                   <td className="num hide-mobile">{formatMoney(i.total_value)}</td>
                   <td onClick={(e) => e.stopPropagation()}>
-                    <button className="btn-secondary btn-sm" disabled={Number(i.quantity) <= 0} onClick={() => setRemoving(i)}>Remove</button>
+                    <button className="btn-secondary btn-sm icon-mobile" title="Remove quantity" disabled={Number(i.quantity) <= 0} onClick={() => setRemoving(i)}><RemoveQtyIcon /><span className="label">Remove</span></button>
                   </td>
                 </tr>
               ))}

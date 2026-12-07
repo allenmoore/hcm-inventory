@@ -6,6 +6,7 @@ import { PasswordField } from "../components/PasswordField";
 import { useApp } from "../lib/auth";
 import { isStrongPassword } from "../lib/password";
 import { supabase } from "../lib/supabase";
+import { PasswordIcon } from "../components/icons";
 
 /** Shown after following a reset link from email. */
 export function ResetPassword() {
@@ -36,7 +37,7 @@ export function ResetPassword() {
         <Alert>{error}</Alert>
         <PasswordField label="New password" value={password} onChange={setPassword} />
         <PasswordField label="Confirm new password" value={confirm} onChange={setConfirm} showRules={false} />
-        <button type="submit" disabled={busy} style={{ width: "100%" }}>Save password</button>
+        <button type="submit" disabled={busy} style={{ width: "100%" }}><PasswordIcon />Save password</button>
       </form>
     </div>
   );

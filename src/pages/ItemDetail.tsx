@@ -11,6 +11,7 @@ import { useApp, useLocationPath } from "../lib/auth";
 import { formatMoney, formatQty } from "../lib/format";
 import { errorMessage, supabase } from "../lib/supabase";
 import { ITEM_SELECT, type Item, type Movement } from "../lib/types";
+import { BackIcon, BarcodeIcon, CloseIcon, DeleteIcon, EditIcon, LabelIcon, RemoveQtyIcon, TransferIcon } from "../components/icons";
 
 export function ItemDetail() {
   const { id } = useParams();
@@ -42,7 +43,7 @@ export function ItemDetail() {
   }, [load]);
 
   if (loading) return <p>Loading…</p>;
-  if (!item || !viewableLocations.some((l) => l.id === item.location_id)) return <div className="card"><p>This item wasn't found, or it's at a location you can't see.</p><Link to="/">Back to inventory</Link></div>;
+  if (!item || !viewableLocations.some((l) => l.id === item.location_id)) return <div className="card"><p>This item wasn't found, or it's at a location you can't see.</p><Link to="/" className="icon-link"><BackIcon />Back to inventory</Link></div>;
 
   const canManageItem = canManageLocation(item.location_id);
   const unitLabel = units.find((u) => u.code === item.unit)?.label ?? item.unit;
@@ -84,11 +85,11 @@ export function ItemDetail() {
     <>
       <div className="page-head">
         <h1>{item.name}</h1>
-        <button className="btn-danger" disabled={Number(item.quantity) <= 0} onClick={() => setDialog("remove")}>Remove quantity</button>
-        {canManageItem && <button className="btn-secondary" disabled={Number(item.quantity) <= 0} onClick={() => setDialog("transfer")}>Transfer</button>}
-        {canManageItem && <Link className="btn btn-secondary" to={`/items/${item.id}/edit`}>Edit</Link>}
-        {item.barcode && <button className="btn-secondary" onClick={() => setDialog("labels")}>Print labels</button>}
-        {canDelete && <button className="btn-secondary btn-danger-outline" onClick={() => setDialog("delete")}>Delete item</button>}
+        <button className="btn-danger" disabled={Number(item.quantity) <= 0} onClick={() => setDialog("remove")}><RemoveQtyIcon />Remove quantity</button>
+        {canManageItem && <button className="btn-secondary" disabled={Number(item.quantity) <= 0} onClick={() => setDialog("transfer")}><TransferIcon />Transfer</button>}
+        {canManageItem && <Link className="btn btn-secondary" to={`/items/${item.id}/edit`}><EditIcon />Edit</Link>}
+        {item.barcode && <button className="btn-secondary" onClick={() => setDialog("labels")}><LabelIcon />Print labels</button>}
+        {canDelete && <button className="btn-secondary btn-danger-outline" onClick={() => setDialog("delete")}><DeleteIcon />Delete item</button>}
       </div>
       <Alert>{error}</Alert>
 
@@ -110,6 +111,7 @@ export function ItemDetail() {
                 <span className="mono">{item.barcode}</span>
               ) : canManageItem ? (
                 <button type="button" className="btn-sm btn-secondary" disabled={creatingCode} onClick={createBarcode}>
+                  <BarcodeIcon />
                   {creatingCode ? "Creating…" : "Create barcode"}
                 </button>
               ) : (
@@ -156,8 +158,8 @@ export function ItemDetail() {
               instead, use Remove quantity.
             </p>
             <div className="modal-actions">
-              <button type="button" className="btn-secondary" onClick={() => setDialog(null)}>Cancel</button>
-              <button type="button" className="btn-danger" disabled={deleting} onClick={del}>Delete item</button>
+              <button type="button" className="btn-secondary" onClick={() => setDialog(null)}><CloseIcon />Cancel</button>
+              <button type="button" className="btn-danger" disabled={deleting} onClick={del}><DeleteIcon />Delete item</button>
             </div>
           </div>
         </Modal>

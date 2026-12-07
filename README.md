@@ -29,6 +29,7 @@ Inventory control for Hope Center Ministries: a phone-friendly web app on Netlif
 - React + TypeScript + Vite (`src/`)
 - Supabase: Postgres, Auth, Storage, Edge Functions (`supabase/`)
 - Netlify hosting (`netlify.toml`)
+- Icons: `lucide-react` (ISC), mapped to actions in `src/components/icons.ts` so each action always uses the same icon.
 - Barcode scanning: `@zxing/browser`. Barcode labels: `jsbarcode`. PDF: `jspdf` + `jspdf-autotable`.
 
 ## Local development

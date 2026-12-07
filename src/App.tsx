@@ -15,6 +15,7 @@ import { ResetPassword } from "./pages/ResetPassword";
 import { Scan } from "./pages/Scan";
 import { Users } from "./pages/Users";
 import { Vendors } from "./pages/Vendors";
+import { SignOutIcon } from "./components/icons";
 
 export function App() {
   const { session, profile, loading, isAdmin, canManage, recovering, signOut } = useApp();
@@ -38,7 +39,7 @@ export function App() {
         <div className="auth-card stack">
           <h1>Account unavailable</h1>
           <p>This account is deactivated or not set up yet. Contact an administrator.</p>
-          <button onClick={signOut}>Sign out</button>
+          <button onClick={signOut}><SignOutIcon />Sign out</button>
         </div>
       </div>
     );

@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import type { LucideIcon } from "lucide-react";
+import { ChevronDownIcon, ManageIcon } from "./icons";
 
 export interface ManageLink {
   to: string;
   label: string;
+  icon: LucideIcon;
 }
 
 /**
@@ -53,15 +56,14 @@ export function ManageMenu({ links }: { links: ManageLink[] }) {
         aria-controls="manage-links"
         onClick={() => setOpen((o) => !o)}
       >
+        <ManageIcon />
         Manage
-        <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true" focusable="false">
-          <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <ChevronDownIcon className="chevron" />
       </button>
       <div className="manage-heading" aria-hidden="true">Manage</div>
       <ul className="manage-links" id="manage-links">
         {links.map((l) => (
-          <li key={l.to}><NavLink to={l.to}>{l.label}</NavLink></li>
+          <li key={l.to}><NavLink to={l.to}><l.icon />{l.label}</NavLink></li>
         ))}
       </ul>
     </li>

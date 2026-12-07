@@ -129,7 +129,10 @@ a:hover { text-decoration: none; }
   font-family: var(--font-sub);
   font-weight: 600;
   text-decoration: none;
+  align-items: center;
+  gap: 10px;
 }
+.profile-item svg.lucide { color: var(--gray-light); }
 .profile-item:hover, .profile-item:focus-visible { background: var(--surface); outline: none; }
 
 .menu-btn {
@@ -152,7 +155,9 @@ a:hover { text-decoration: none; }
   flex-wrap: wrap;
 }
 .nav a {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 7px;
   padding: 10px 12px;
   color: rgba(255, 255, 255, 0.85);
   text-decoration: none;
@@ -184,7 +189,8 @@ a:hover { text-decoration: none; }
   font-weight: normal;
 }
 .nav .manage-btn:hover, .nav .manage-btn.active, .manage-menu.open .manage-btn { color: var(--white); border-bottom-color: var(--red); background: none; }
-.manage-menu.open .manage-btn svg { transform: rotate(180deg); }
+.nav .manage-btn .chevron { width: 14px; height: 14px; opacity: 1; transition: transform 0.15s; }
+.manage-menu.open .manage-btn .chevron { transform: rotate(180deg); }
 .manage-heading { display: none; }
 .nav .manage-links {
   display: none;
@@ -438,3 +444,20 @@ code { font-size: 0.85em; }
 .address-check p { margin: 0; }
 .address-check-lines { color: #000; font-size: 1.02rem; line-height: 1.4; }
 .address-check-credit { font-size: 0.78rem; color: var(--gray-light); }
+
+/* Icons (Lucide): sized to sit with the button text */
+svg.lucide { width: 18px; height: 18px; flex-shrink: 0; stroke-width: 2; }
+.btn-sm svg.lucide { width: 16px; height: 16px; }
+.nav svg.lucide { width: 17px; height: 17px; opacity: 0.85; }
+/* In crowded table rows: icon only on phones, with the label kept for screen readers */
+@media (max-width: 640px) {
+  .icon-mobile .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .icon-mobile.btn-sm { padding: 6px 9px; min-width: 38px; }
+  td.right .row:has(> .icon-mobile) { flex-wrap: nowrap; gap: 6px; }
+}
+.profile-btn svg.profile-icon { width: 22px; height: 22px; stroke-width: 2.4; }
+.menu-btn svg.menu-icon { width: 22px; height: 22px; }
+/* Text links with an icon (Back to inventory, Remove photo) */
+.icon-link { display: inline-flex; align-items: center; gap: 6px; }
+.tag-delete { margin-left: 4px; color: var(--red); display: inline-flex; vertical-align: middle; }
+.tag-delete svg.lucide { width: 14px; height: 14px; }

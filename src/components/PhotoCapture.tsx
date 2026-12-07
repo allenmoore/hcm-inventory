@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ItemImage } from "./ItemImage";
+import { CameraIcon, PhotoIcon, RemovePhotoIcon } from "./icons";
 
 /**
  * Take a photo with the phone's camera (or pick a file on desktop).
@@ -42,13 +43,15 @@ export function PhotoCapture({
       ) : null}
       <div className="row">
         <button type="button" className="btn-secondary" onClick={() => cameraRef.current?.click()}>
+          <CameraIcon />
           Take photo
         </button>
         <button type="button" className="btn-secondary" onClick={() => libraryRef.current?.click()}>
+          <PhotoIcon />
           Choose photo
         </button>
         {(preview || existingPath) && (
-          <button type="button" className="btn-link" onClick={onRemove}>Remove photo</button>
+          <button type="button" className="btn-link icon-link" onClick={onRemove}><RemovePhotoIcon />Remove photo</button>
         )}
       </div>
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={pick} />

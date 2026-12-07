@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useApp, useRoleSummary } from "../lib/auth";
+import { AccountIcon, ProfileIcon, SignOutIcon } from "./icons";
 
 /** Round person icon in the header; opens a menu with the user's details, My account and Sign out. */
 export function ProfileMenu() {
@@ -52,10 +53,7 @@ export function ProfileMenu() {
         title={name}
         onClick={() => setOpen((o) => !o)}
       >
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="8" r="4" fill="currentColor" />
-          <path d="M4 20c0-4.2 3.6-7 8-7s8 2.8 8 7" fill="currentColor" />
-        </svg>
+        <ProfileIcon className="profile-icon" />
       </button>
       {open && (
         <div className="profile-dropdown" id="profile-menu" role="menu" aria-label="Profile">
@@ -64,8 +62,8 @@ export function ProfileMenu() {
             {profile.full_name && <div className="muted">{profile.email}</div>}
             <div className="muted">{summary}</div>
           </div>
-          <Link to="/account" role="menuitem" className="profile-item">My account</Link>
-          <button type="button" role="menuitem" className="profile-item" onClick={() => signOut()}>Sign out</button>
+          <Link to="/account" role="menuitem" className="profile-item"><AccountIcon />My account</Link>
+          <button type="button" role="menuitem" className="profile-item" onClick={() => signOut()}><SignOutIcon />Sign out</button>
         </div>
       )}
     </div>

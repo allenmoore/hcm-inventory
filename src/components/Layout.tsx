@@ -3,6 +3,9 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { BRAND } from "../brand";
 import { useApp, useRoleSummary } from "../lib/auth";
 import { locationTree, treeLabel } from "../lib/locations";
+import {
+  AddItemIcon, BackIcon, FeedIcon, HistoryIcon, InventoryIcon, LocationsIcon, MenuIcon, ReportsIcon, ScanIcon, UsersIcon, VendorsIcon,
+} from "./icons";
 import { ManageMenu, type ManageLink } from "./ManageMenu";
 import { ProfileMenu } from "./ProfileMenu";
 
@@ -22,8 +25,14 @@ export function Layout() {
 
   // Setup pages, grouped under "Manage"
   const manageLinks: ManageLink[] = [
-    ...(canManage ? [{ to: "/vendors", label: "Vendors & tags" }] : []),
-    ...(isAdmin ? [{ to: "/locations", label: "Locations" }, { to: "/users", label: "Users" }, { to: "/feeds", label: "Feeds" }] : []),
+    ...(canManage ? [{ to: "/vendors", label: "Vendors & tags", icon: VendorsIcon }] : []),
+    ...(isAdmin
+      ? [
+          { to: "/locations", label: "Locations", icon: LocationsIcon },
+          { to: "/users", label: "Users", icon: UsersIcon },
+          { to: "/feeds", label: "Feeds", icon: FeedIcon },
+        ]
+      : []),
   ];
 
   return (
@@ -42,6 +51,7 @@ export function Layout() {
                 navigate("/users");
               }}
             >
+              <BackIcon />
               Exit preview
             </button>
           </div>
@@ -69,18 +79,16 @@ export function Layout() {
           )}
           <ProfileMenu />
           <button className="menu-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="main-nav" aria-label="Menu">
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
-              <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-            </svg>
+            <MenuIcon className="menu-icon" />
           </button>
         </div>
         <nav className={`nav ${open ? "open" : ""}`} id="main-nav">
           <ul>
-            <li><NavLink to="/" end>Inventory</NavLink></li>
-            <li><NavLink to="/scan">Scan</NavLink></li>
-            {canManage && <li><NavLink to="/items/new">Add item</NavLink></li>}
-            <li><NavLink to="/history">History</NavLink></li>
-            <li><NavLink to="/reports">Reports</NavLink></li>
+            <li><NavLink to="/" end><InventoryIcon />Inventory</NavLink></li>
+            <li><NavLink to="/scan"><ScanIcon />Scan</NavLink></li>
+            {canManage && <li><NavLink to="/items/new"><AddItemIcon />Add item</NavLink></li>}
+            <li><NavLink to="/history"><HistoryIcon />History</NavLink></li>
+            <li><NavLink to="/reports"><ReportsIcon />Reports</NavLink></li>
             <ManageMenu links={manageLinks} />
           </ul>
         </nav>

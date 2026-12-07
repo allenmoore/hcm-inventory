@@ -5,6 +5,7 @@ import { locationPath } from "../lib/locations";
 import { errorMessage, supabase } from "../lib/supabase";
 import type { Vendor } from "../lib/types";
 import { VendorDialog } from "./ItemForm";
+import { AddIcon, CloseIcon, DeleteIcon, EditIcon } from "../components/icons";
 
 export function Vendors() {
   const { vendors, tags, isAdmin, reloadLookups, locations, canManageVendor, vendorLocations } = useApp();
@@ -42,7 +43,7 @@ export function Vendors() {
     <>
       <div className="page-head">
         <h1>Vendors & tags</h1>
-        {vendorLocations.length > 0 && <button onClick={() => setEditing("new")}>Add vendor</button>}
+        {vendorLocations.length > 0 && <button onClick={() => setEditing("new")}><AddIcon />Add vendor</button>}
       </div>
       <Alert>{error}</Alert>
 
@@ -66,8 +67,8 @@ export function Vendors() {
                   <td className="right">
                     {canManageVendor(v) && (
                       <div className="row" style={{ justifyContent: "flex-end" }}>
-                        <button className="btn-secondary btn-sm" onClick={() => setEditing(v)}>Edit</button>
-                        <button className="btn-secondary btn-sm" onClick={() => removeVendor(v)}>Delete</button>
+                        <button className="btn-secondary btn-sm icon-mobile" title={`Edit ${v.name}`} onClick={() => setEditing(v)}><EditIcon /><span className="label">Edit</span></button>
+                        <button className="btn-secondary btn-sm btn-danger-outline icon-mobile" title={`Delete ${v.name}`} onClick={() => removeVendor(v)}><DeleteIcon /><span className="label">Delete</span></button>
                       </div>
                     )}
                   </td>
@@ -86,14 +87,14 @@ export function Vendors() {
             <span key={t.id} className="badge">
               {t.name}
               {isAdmin && (
-                <button className="btn-link" style={{ marginLeft: 6, color: "var(--red)" }} onClick={() => removeTag(t.id, t.name)} aria-label={`Delete tag ${t.name}`}>×</button>
+                <button className="btn-link tag-delete" onClick={() => removeTag(t.id, t.name)} aria-label={`Delete tag ${t.name}`} title={`Delete tag ${t.name}`}><CloseIcon /></button>
               )}
             </span>
           ))}
         </div>
         <form className="input-group" onSubmit={addTag}>
           <input placeholder="New tag" value={newTag} onChange={(e) => setNewTag(e.target.value)} aria-label="New tag name" />
-          <button type="submit">Add tag</button>
+          <button type="submit"><AddIcon />Add tag</button>
         </form>
       </div>
 

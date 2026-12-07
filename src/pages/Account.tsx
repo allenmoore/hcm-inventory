@@ -5,6 +5,7 @@ import { useApp, useLocationPath } from "../lib/auth";
 import { isStrongPassword } from "../lib/password";
 import { errorMessage, supabase } from "../lib/supabase";
 import { ROLE_LABELS, type Profile } from "../lib/types";
+import { PasswordIcon, SaveIcon } from "../components/icons";
 
 export function Account() {
   const { profile, viewingAs } = useApp();
@@ -63,7 +64,7 @@ function ProfileCard({ profile }: { profile: Profile }) {
         <label htmlFor="p-phone">Phone number</label>
         <input id="p-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={40} autoComplete="tel" placeholder="(910) 555-0123" readOnly={Boolean(viewingAs)} />
       </div>
-      {!viewingAs && <button type="submit" disabled={busy}>Save profile</button>}
+      {!viewingAs && <button type="submit" disabled={busy}><SaveIcon />Save profile</button>}
       <div><label>Email (username)</label>{profile.email}</div>
       <div><label>Role</label>{ROLE_LABELS[profile.role]}</div>
       <div><label>Location</label>{where}</div>
@@ -110,7 +111,7 @@ function PasswordCard({ email }: { email: string }) {
       </div>
       <PasswordField label="New password" value={password} onChange={setPassword} />
       <PasswordField label="Confirm new password" value={confirm} onChange={setConfirm} showRules={false} />
-      <button type="submit" disabled={busy}>Change password</button>
+      <button type="submit" disabled={busy}><PasswordIcon />Change password</button>
     </form>
   );
 }

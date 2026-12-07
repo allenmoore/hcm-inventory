@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { BRAND } from "../brand";
 import { Alert } from "../components/Alert";
 import { supabase } from "../lib/supabase";
+import { BackIcon, MailIcon } from "../components/icons";
 
 export function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -36,10 +37,10 @@ export function ForgotPassword() {
               <label htmlFor="email">Email</label>
               <input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
-            <button type="submit" disabled={busy} style={{ width: "100%" }}>Send reset link</button>
+            <button type="submit" disabled={busy} style={{ width: "100%" }}><MailIcon />Send reset link</button>
           </>
         )}
-        <p className="muted" style={{ textAlign: "center" }}><Link to="/">Back to sign in</Link></p>
+        <p className="muted" style={{ textAlign: "center" }}><Link to="/" className="icon-link"><BackIcon />Back to sign in</Link></p>
       </form>
     </div>
   );

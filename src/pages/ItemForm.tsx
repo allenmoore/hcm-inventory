@@ -11,6 +11,7 @@ import { uploadItemImage } from "../lib/images";
 import { isRetailBarcode, lookupProduct, productPhoto, type ProductInfo } from "../lib/productLookup";
 import { errorMessage, supabase } from "../lib/supabase";
 import { ITEM_SELECT, STORAGE_LABELS, WEIGHT_UNITS, type Item, type StorageCode, type Vendor } from "../lib/types";
+import { AddIcon, AddItemIcon, BarcodeIcon, CloseIcon, EditIcon, LookUpIcon, PhotoIcon, SaveIcon, ScanIcon } from "../components/icons";
 
 interface FormState {
   name: string;
@@ -279,15 +280,17 @@ export function ItemForm() {
                     if (lookup.status !== "idle") setLookup({ status: "idle" });
                   }}
                 />
-                <button type="button" className="btn-secondary" onClick={() => setScanning(true)}>Scan</button>
+                <button type="button" className="btn-secondary" onClick={() => setScanning(true)}><ScanIcon />Scan</button>
                 {form.barcode.trim() ? (
                   isRetailBarcode(form.barcode) && (
                     <button type="button" className="btn-secondary" disabled={lookup.status === "loading"} onClick={() => runLookup(form.barcode, false)}>
+                      <LookUpIcon />
                       Look up
                     </button>
                   )
                 ) : (
                   <button type="button" className="btn-secondary" disabled={generating} onClick={generateBarcode} title="Create an HCM- barcode for an item that doesn't have one">
+                    <BarcodeIcon />
                     {generating ? "…" : "Generate"}
                   </button>
                 )}
@@ -359,7 +362,7 @@ export function ItemForm() {
                   <option value="">—</option>
                   {vendorChoices.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
                 </select>
-                <button type="button" className="btn-secondary" onClick={() => setAddingVendor(true)}>Add vendor</button>
+                <button type="button" className="btn-secondary" onClick={() => setAddingVendor(true)}><AddIcon />Add vendor</button>
               </div>
             </div>
           </div>
@@ -409,7 +412,7 @@ export function ItemForm() {
                   }}
                   aria-label="New tag name"
                 />
-                <button type="button" className="btn-secondary" onClick={addTag}>Add tag</button>
+                <button type="button" className="btn-secondary" onClick={addTag}><AddIcon />Add tag</button>
               </div>
             </div>
             <div className="card">
@@ -422,8 +425,8 @@ export function ItemForm() {
         </div>
 
         <div className="row" style={{ justifyContent: "flex-end" }}>
-          <Link to={editing ? `/items/${id}` : "/"} className="btn btn-secondary">Cancel</Link>
-          <button type="submit" disabled={busy}>{busy ? "Saving…" : editing ? "Save changes" : "Add item"}</button>
+          <Link to={editing ? `/items/${id}` : "/"} className="btn btn-secondary"><CloseIcon />Cancel</Link>
+          <button type="submit" disabled={busy}>{editing ? <SaveIcon /> : <AddItemIcon />}{busy ? "Saving…" : editing ? "Save changes" : "Add item"}</button>
         </div>
       </form>
 
@@ -458,8 +461,8 @@ export function ItemForm() {
             of it, edit that item's quantity instead.
           </p>
           <div className="modal-actions">
-            <button type="button" className="btn-secondary" onClick={(e) => { setDuplicate(null); submit(e, true); }}>Add anyway</button>
-            <Link to={`/items/${duplicate.id}/edit`} className="btn">Open existing item</Link>
+            <button type="button" className="btn-secondary" onClick={(e) => { setDuplicate(null); submit(e, true); }}><AddIcon />Add anyway</button>
+            <Link to={`/items/${duplicate.id}/edit`} className="btn"><EditIcon />Open existing item</Link>
           </div>
         </Modal>
       )}
@@ -535,8 +538,8 @@ export function VendorDialog({
         </div>
         <div className="field"><label htmlFor="v-notes">Notes</label><textarea id="v-notes" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
         <div className="modal-actions">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" disabled={busy}>{vendor ? "Save vendor" : "Add vendor"}</button>
+          <button type="button" className="btn-secondary" onClick={onClose}><CloseIcon />Cancel</button>
+          <button type="submit" disabled={busy}>{vendor ? <SaveIcon /> : <AddIcon />}{vendor ? "Save vendor" : "Add vendor"}</button>
         </div>
       </form>
     </Modal>
@@ -586,13 +589,14 @@ function LookupResult({
         {state.applied ? (
           <span className="lookup-done">✓ Details filled in</span>
         ) : (
-          <button type="button" className="btn-sm" onClick={() => onApply(p)}>Use details</button>
+          <button type="button" className="btn-sm" onClick={() => onApply(p)}><SaveIcon />Use details</button>
         )}
         {p.has_image &&
           (state.photoUsed ? (
             <span className="lookup-done">✓ Photo added</span>
           ) : (
             <button type="button" className="btn-sm btn-secondary" disabled={state.photoBusy} onClick={() => onPhoto(p)}>
+              <PhotoIcon />
               {state.photoBusy ? "Getting photo…" : "Use photo"}
             </button>
           ))}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Label, LabelFormat } from "../lib/labels";
 import { errorMessage } from "../lib/supabase";
 import { Modal } from "./Modal";
+import { CloseIcon, DownloadIcon, PrintIcon } from "./icons";
 
 const FORMATS: { value: LabelFormat; label: string; hint: string }[] = [
   { value: "avery5160", label: "Letter sheet, 30 labels", hint: "Avery 5160 / 8160 and compatible, 2⅝ × 1 in" },
@@ -96,9 +97,9 @@ export function LabelDialog({
         </p>
       </div>
       <div className="modal-actions">
-        <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
-        <button type="button" className="btn-secondary" disabled={!valid || busy} onClick={() => make("download")}>Download PDF</button>
-        <button type="button" disabled={!valid || busy} onClick={() => make("print")}>{busy ? "Preparing…" : "Print"}</button>
+        <button type="button" className="btn-secondary" onClick={onClose}><CloseIcon />Close</button>
+        <button type="button" className="btn-secondary" disabled={!valid || busy} onClick={() => make("download")}><DownloadIcon />Download PDF</button>
+        <button type="button" disabled={!valid || busy} onClick={() => make("print")}><PrintIcon />{busy ? "Preparing…" : "Print"}</button>
       </div>
     </Modal>
   );
