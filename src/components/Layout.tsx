@@ -4,7 +4,7 @@ import { BRAND } from "../brand";
 import { useApp, useRoleSummary } from "../lib/auth";
 import { locationTree, treeLabel } from "../lib/locations";
 import {
-  AddItemIcon, BackIcon, FeedIcon, HistoryIcon, InventoryIcon, LocationsIcon, MenuIcon, ReportsIcon, ScanIcon, UsersIcon, VendorsIcon,
+  AddItemIcon, BackIcon, FeedIcon, HistoryIcon, ImportIcon, InventoryIcon, LocationsIcon, MenuIcon, ReportsIcon, ScanIcon, UsersIcon, VendorsIcon,
 } from "./icons";
 import { ManageMenu, type ManageLink } from "./ManageMenu";
 import { ProfileMenu } from "./ProfileMenu";
@@ -30,6 +30,7 @@ export function Layout() {
       ? [
           { to: "/locations", label: "Locations", icon: LocationsIcon },
           { to: "/users", label: "Users", icon: UsersIcon },
+          { to: "/import", label: "Import", icon: ImportIcon },
           { to: "/feeds", label: "Feeds", icon: FeedIcon },
         ]
       : []),

@@ -13,6 +13,8 @@ export {
   Warehouse as LocationsIcon,
   Users as UsersIcon,
   Rss as FeedIcon,
+  FileUp as ImportIcon,
+  Upload as UploadIcon,
   UserRound as ProfileIcon,
   UserRound as AccountIcon,
   LogOut as SignOutIcon,

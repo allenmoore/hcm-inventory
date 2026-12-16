@@ -22,6 +22,7 @@ Inventory control for Hope Center Ministries: a phone-friendly web app on Netlif
 - **Internal barcodes and labels**: managers can give an item without a barcode an internal code (`HCM-000001`, `HCM-000002`, …) with **Generate** on the item form or **Create barcode** on the item page. **Print labels** on an item (or for a whole location under Reports) makes a PDF of Code 128 labels for an Avery 5160 sheet (30 per page, with "start at label" for partly used sheets) or a 2¼ × 1¼ in label printer. The Scan page reads these labels like any other barcode.
 - **Remove quantity** from any item, with a required reason: Consumed, Damaged, Expired or Inventory Count Adjustment.
 - **History**: every receipt, removal, transfer and edit is logged.
+- **Import** (admins, under Manage): add many items at once from a CSV file, such as an export from Sortly or from Reports → Export CSV. Every row is checked first (location, unit, storage, numbers, photo link) and shown with its problems; rows with problems are left out. Items already at a location (same name) are left alone, so importing a file twice doesn't double up. New vendors and tags are created. Photos are copied from an Image URL column: each link is downloaded once, resized, and every item gets its own copy. See [docs/import.csv](docs/import.csv) for an example file.
 - **Reports**: a PDF inventory report for a location, with the Hope Center Ministries logo, and a CSV export of the same inventory for Excel or Google Sheets.
 
 ## Stack
@@ -48,6 +49,7 @@ The camera needs HTTPS (or `localhost`). To test scanning on a phone, use the Ne
 - `supabase/migrations/`: schema, row-level security policies, the `remove_quantity` and `transfer_item` functions, and the private `item-images` storage bucket
 - `supabase/functions/inventory-feed/`: the JSON feed (checks its own feed keys, so it's deployed without Supabase's sign-in check)
 - `supabase/functions/product-lookup/`: barcode lookup in Open Food Facts and its sister databases, with a cache table (`product_lookups`) only the function can read; also passes the product photo through so the app can attach it
+- `supabase/functions/import-photo/`: admin-only download of a photo from a link in an import file (public https links only, JPEG, PNG, WebP or GIF up to 15 MB), so the browser can resize and save it
 - `supabase/functions/address-check/`: admin-only check of a US address against the US Census Bureau geocoder, returning its standardized form
 - `supabase/functions/admin-users/`: admin-only user creation, password resets and deactivation (uses the service role key, which never leaves Supabase)
 
