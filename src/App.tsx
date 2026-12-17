@@ -14,12 +14,13 @@ import { Login } from "./pages/Login";
 import { Reports } from "./pages/Reports";
 import { ResetPassword } from "./pages/ResetPassword";
 import { Scan } from "./pages/Scan";
+import { TwoFactor } from "./pages/TwoFactor";
 import { Users } from "./pages/Users";
 import { Vendors } from "./pages/Vendors";
 import { SignOutIcon } from "./components/icons";
 
 export function App() {
-  const { session, profile, loading, isAdmin, canManage, recovering, signOut } = useApp();
+  const { session, profile, loading, isAdmin, canManage, twoFactor, recovering, signOut } = useApp();
 
   if (loading) return <div className="center">Loading…</div>;
 
@@ -31,6 +32,9 @@ export function App() {
       </Routes>
     );
   }
+
+  // Two-factor first, even when arriving from a password-reset link
+  if (twoFactor) return <TwoFactor key={twoFactor} mode={twoFactor} />;
 
   if (recovering) return <ResetPassword />;
 

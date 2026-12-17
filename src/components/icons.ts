@@ -36,6 +36,8 @@ export {
   UserPlus as AddUserIcon,
   Eye as ViewAsIcon,
   KeyRound as PasswordIcon,
+  ShieldCheck as TwoFactorIcon,
+  ShieldOff as ResetTwoFactorIcon,
   Mail as MailIcon,
   UserX as DeactivateIcon,
   UserCheck as ReactivateIcon,

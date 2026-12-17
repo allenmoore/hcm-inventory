@@ -39,6 +39,11 @@ interface AppState {
   reloadLookups: () => Promise<void>;
   reloadProfile: () => Promise<void>;
   signOut: () => Promise<void>;
+  /**
+   * Two-factor sign-in (required for everyone): "setup" until the user has added an authenticator app,
+   * "verify" until they've entered this session's code, then null.
+   */
+  twoFactor: "setup" | "verify" | null;
   /** True after following a password-recovery email link. */
   recovering: boolean;
   setRecovering: (v: boolean) => void;
@@ -53,7 +58,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [realProfile, setProfile] = useState<Profile | null>(null);
   const [viewingAs, setViewingAs] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  // Which user's profile and lookups have finished loading
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
+  // Assurance level of the current session's token: "aal2" once two-factor is done
+  const [aal, setAal] = useState<{ token: string; current: string | null; next: string | null } | null>(null);
   const [locations, setLocations] = useState<Location[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -78,7 +87,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  const userId = session?.user.id;
+  // Work out where this session stands with two-factor whenever its token changes
+  const accessToken = session?.access_token;
+  useEffect(() => {
+    if (!accessToken) return;
+    let stale = false;
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) => {
+      if (!stale) setAal({ token: accessToken, current: data?.currentLevel ?? null, next: data?.nextLevel ?? null });
+    });
+    return () => {
+      stale = true;
+    };
+  }, [accessToken]);
+  const aalKnown = Boolean(accessToken) && aal?.token === accessToken;
+  const twoFactorDone = aalKnown && aal?.current === "aal2";
+  const twoFactor: AppState["twoFactor"] =
+    !aalKnown || twoFactorDone ? null : aal?.next === "aal2" ? "verify" : "setup";
+
+  // Nothing is loaded until two-factor is done (the database would refuse anyway)
+  const userId = twoFactorDone ? session?.user.id : undefined;
 
   const reloadProfile = useCallback(async () => {
     if (!userId) return;
@@ -102,7 +129,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) return;
     setLoading(true);
-    Promise.all([reloadProfile(), reloadLookups()]).finally(() => setLoading(false));
+    Promise.all([reloadProfile(), reloadLookups()]).finally(() => {
+      setLoading(false);
+      setLoadedFor(userId);
+    });
   }, [userId, reloadProfile, reloadLookups]);
 
   // Restore a preview after a page refresh (admins only; the guard below makes it read-only)
@@ -228,7 +258,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       viewingAs,
       startViewAs,
       stopViewAs,
-      loading,
+      // Signed out: until the session check is done. Signed in: until two-factor state, then the profile, is known.
+      loading: !session ? loading : !aalKnown || (twoFactorDone && (loading || loadedFor !== session.user.id)),
       isAdmin,
       canManage,
       locationId,
@@ -246,13 +277,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       reloadLookups,
       reloadProfile,
       signOut,
+      twoFactor,
       recovering,
       setRecovering,
     }),
     [session, profile, realProfile, viewingAs, startViewAs, stopViewAs, loading, isAdmin, canManage, locationId,
       setLocationId, visibleLocations, viewableLocations,
       canManageLocation, canDeleteItemAt, units, visibleVendors, vendorsFor, vendorLocations, canManageVendor, tags,
-      reloadLookups, reloadProfile, signOut, recovering],
+      reloadLookups, reloadProfile, signOut, twoFactor, aalKnown, twoFactorDone, loadedFor, recovering],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

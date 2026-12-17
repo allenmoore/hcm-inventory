@@ -63,6 +63,16 @@ async function census(params: Record<string, string>): Promise<Match[]> {
   return (body?.result?.addressMatches ?? []) as Match[];
 }
 
+/** A claim from the caller's token (already checked by getUser). "aal" is "aal2" once two-factor is done. */
+function tokenClaim(jwt: string, name: string): unknown {
+  try {
+    const p = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(p + "=".repeat((4 - (p.length % 4)) % 4)))[name];
+  } catch {
+    return undefined;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
@@ -73,6 +83,7 @@ Deno.serve(async (req) => {
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data: userData, error: userErr } = await admin.auth.getUser(jwt);
   if (userErr || !userData.user) return json({ error: "Not signed in" }, 401);
+  if (tokenClaim(jwt, "aal") !== "aal2") return json({ error: "Finish two-factor sign-in first" }, 401);
   const { data: me } = await admin.from("profiles").select("role, active").eq("id", userData.user.id).single();
   if (!me?.active || me.role !== "admin") return json({ error: "Admins only" }, 403);
 

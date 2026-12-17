@@ -9,7 +9,9 @@ import { locationTree, treeLabel } from "../lib/locations";
 import { isStrongPassword } from "../lib/password";
 import { errorMessage, supabase } from "../lib/supabase";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, type Profile, type Role } from "../lib/types";
-import { AddUserIcon, CloseIcon, DeactivateIcon, EditIcon, PasswordIcon, ReactivateIcon, SaveIcon, ViewAsIcon } from "../components/icons";
+import {
+  AddUserIcon, CloseIcon, DeactivateIcon, EditIcon, PasswordIcon, ReactivateIcon, ResetTwoFactorIcon, SaveIcon, ViewAsIcon,
+} from "../components/icons";
 
 async function adminUsers(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("admin-users", { body });
@@ -32,11 +34,19 @@ export function Users() {
   const [notice, setNotice] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [resetting, setResetting] = useState<Profile | null>(null);
+  // Who has set up two-factor sign-in
+  const [twoFactorOn, setTwoFactorOn] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from("profiles").select("*").order("email");
+    const [{ data, error }, tf] = await Promise.all([
+      supabase.from("profiles").select("*").order("email"),
+      supabase.rpc("two_factor_status"),
+    ]);
     if (error) return setError(errorMessage(error));
     setUsers((data as Profile[]) ?? []);
+    if (!tf.error) {
+      setTwoFactorOn(new Set((tf.data as { user_id: string; enabled: boolean }[]).filter((r) => r.enabled).map((r) => r.user_id)));
+    }
   }, []);
 
   useEffect(() => {
@@ -66,6 +76,23 @@ export function Users() {
     try {
       await adminUsers({ action: "set_active", user_id: u.id, active });
       setNotice(`${u.email} was ${active ? "reactivated" : "deactivated"}.`);
+      load();
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
+
+  const resetTwoFactor = async (u: Profile) => {
+    const own = u.id === me?.id;
+    const msg = own
+      ? "Reset your own two-factor sign-in? You'll set up your authenticator app again the next time you sign in."
+      : `Reset two-factor sign-in for ${u.email}? Use this when they've lost or replaced their phone. They'll set up their authenticator app again the next time they sign in.`;
+    if (!confirm(msg)) return;
+    setError(null);
+    setNotice(null);
+    try {
+      await adminUsers({ action: "reset_two_factor", user_id: u.id });
+      setNotice(own ? "Your two-factor sign-in was reset." : `Two-factor sign-in was reset for ${u.email}. They'll set it up again at their next sign-in.`);
       load();
     } catch (e) {
       setError(errorMessage(e));
@@ -113,7 +140,16 @@ export function Users() {
                     </select>
                   )}
                 </td>
-                <td data-label="Status">{u.active ? "Active" : <span className="badge badge-red">Deactivated</span>}</td>
+                <td data-label="Status">
+                  <div className="status-cell">
+                    {u.active ? "Active" : <span className="badge badge-red">Deactivated</span>}
+                    {twoFactorOn.has(u.id) ? (
+                      <span className="muted">Two-factor on</span>
+                    ) : (
+                      <span className="muted" title="They'll be asked to set it up at their next sign-in">Two-factor not set up yet</span>
+                    )}
+                  </div>
+                </td>
                 <td className="right stack-actions">
                   <div className="row" style={{ justifyContent: "flex-end" }}>
                     {u.role !== "admin" && u.active && u.location_id && (
@@ -131,6 +167,12 @@ export function Users() {
                     )}
                     <button className="btn-secondary btn-sm" title="Edit user" onClick={() => setEditing(u)}><EditIcon /><span className="label">Edit</span></button>
                     <button className="btn-secondary btn-sm" title="Set password" onClick={() => setResetting(u)}><PasswordIcon /><span className="label">Set password</span></button>
+                    {twoFactorOn.has(u.id) && (
+                      <button className="btn-secondary btn-sm" title="Lost phone? Remove their authenticator so they set it up again" onClick={() => resetTwoFactor(u)}>
+                        <ResetTwoFactorIcon />
+                        <span className="label">Reset two-factor</span>
+                      </button>
+                    )}
                     {u.id !== me?.id && (
                       <button className="btn-secondary btn-sm" title={u.active ? "Deactivate user" : "Reactivate user"} onClick={() => setActive(u, !u.active)}>{u.active ? <DeactivateIcon /> : <ReactivateIcon />}<span className="label">{u.active ? "Deactivate" : "Reactivate"}</span></button>
                     )}
