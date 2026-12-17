@@ -5,6 +5,7 @@ Inventory control for Hope Center Ministries: a phone-friendly web app on Netlif
 ## Features
 
 - **Sign in** with a unique email address and a strong password (12+ characters with upper and lower case, a number and a symbol). Admins create accounts; there is no public sign-up.
+- **Two-factor sign-in (required for everyone)**: after the password, a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, ...). At their first sign-in each person adds the app by scanning a QR code (or, on a phone, with **Add to authenticator app**). The database, photo storage and edge functions refuse any session that hasn't completed the second step, so a stolen password alone gets nothing. The Users page shows who has set it up; **Reset two-factor** removes a lost phone's authenticator so the person sets it up again at their next sign-in.
 - **Roles**
   - **Admin**: every location, plus users, locations, vendors and tags. Admins are never assigned to a location.
   - **Region manager**: add, edit, transfer and delete items at their location (for example, a region) and every location under it; manage vendors in their area and add tags. Can't change users.
@@ -69,6 +70,10 @@ These can't be set from code. In the Supabase dashboard:
    update public.profiles set role = 'admin' where email = 'you@example.org';
    ```
 3. Sign in, add the primary storage location under **Locations**, then add other users under **Users**.
+
+### If the only admin loses their phone
+
+Another admin can use **Reset two-factor** on the Users page. If there is no other admin, in the Supabase dashboard open **Authentication → Users**, select the account and remove its MFA factor (or run `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'you@example.org');` in the SQL editor). The next sign-in asks to set it up again. Having two admins avoids this.
 
 ## Brand
 

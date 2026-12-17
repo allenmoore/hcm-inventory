@@ -9,6 +9,7 @@ interface Setup {
   factorId: string;
   qr: string;
   secret: string;
+  uri: string;
 }
 
 const codeProblem = (code: string) => (/^\d{6}$/.test(code) ? null : "Enter the 6-digit code from the app.");
@@ -61,7 +62,7 @@ export function TwoFactor({ mode }: { mode: "setup" | "verify" }) {
           friendlyName: `Authenticator ${new Date().toISOString().slice(0, 16)}`,
         });
         if (res.error) throw res.error;
-        setSetup({ factorId: res.data.id, qr: res.data.totp.qr_code, secret: res.data.totp.secret });
+        setSetup({ factorId: res.data.id, qr: res.data.totp.qr_code, secret: res.data.totp.secret, uri: res.data.totp.uri });
         setFactorId(res.data.id);
       } catch (e) {
         setError(errorMessage(e));
@@ -135,6 +136,11 @@ export function TwoFactor({ mode }: { mode: "setup" | "verify" }) {
             </ol>
             {setup ? (
               <div className="twofa-qr">
+                <div className="twofa-on-phone stack" style={{ gap: 6 }}>
+                  <strong>Setting up on this phone?</strong>
+                  <a className="btn btn-secondary" href={setup.uri}><TwoFactorIcon />Add to authenticator app</a>
+                  <span className="muted">Or scan the code below from another device.</span>
+                </div>
                 <img src={setup.qr} alt="QR code to add HCM Inventory to your authenticator app" width={200} height={200} />
                 {showKey ? (
                   <div className="stack" style={{ gap: 4 }}>

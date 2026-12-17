@@ -499,3 +499,6 @@ tr.row-error td { background: #fdf5f4; }
 .otp-input { font-size: 1.5rem; letter-spacing: 0.3em; text-align: center; font-variant-numeric: tabular-nums; }
 .status-cell { display: grid; gap: 2px; }
 .status-cell .muted { font-size: 0.8rem; }
+/* Phones can't scan their own screen: offer the app link there instead */
+.twofa-on-phone { display: none; width: 100%; }
+@media (pointer: coarse) { .twofa-on-phone { display: grid; } }
